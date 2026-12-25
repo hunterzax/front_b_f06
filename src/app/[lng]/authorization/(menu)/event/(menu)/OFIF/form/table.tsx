@@ -584,6 +584,14 @@ const TableOfIf: React.FC<TableProps> = ({
                                                             return
                                                         }
 
+                                                    let fileName = '';
+                                                    if(hasDocument7 && isShipper && row?.document7?.length == 1 && row?.document7?.[0]?.document_code){
+                                                        fileName = `${row?.event_nember?.replaceAll('OFO', 'OFO1')?.replaceAll('IF', 'IF1') || ''}-${row?.document7?.[0]?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document7?.[0]?.group?.name || ''}`
+                                                    }
+                                                    else{
+                                                        fileName = row?.event_nember?.replaceAll('OFO', 'OFO1')?.replaceAll('IF', 'IF1') || ''
+                                                    }
+
                                                     const commonButtons = (
                                                         <>
                                                             <Tooltip
@@ -598,7 +606,7 @@ const TableOfIf: React.FC<TableProps> = ({
                                                                 }}
                                                             >
                                                                 <button type="button" className={class_btn_} disabled={false}
-                                                                    onClick={() => handleDownloadPDFOfIf('doc7', (userDT?.account_manage?.[0]?.user_type_id !== 3 && userDT?.account_manage?.[0]?.user_type_id !== 4) ? row?.document7TSOID : row?.document7?.[0]?.id)}
+                                                                    onClick={() => handleDownloadPDFOfIf('doc7', isTSO ? row?.document7TSOID : row?.document7?.[0]?.id, fileName)}
                                                                 >
                                                                     <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                                 </button>
@@ -811,6 +819,16 @@ const TableOfIf: React.FC<TableProps> = ({
 
                                                     if(isShipper && docStatus === 1){
                                                         return
+                                                    }
+
+                                                    let fileName = '';
+                                                    const document8 = Array.isArray(row?.document8) ? row?.document8?.[0] : row?.document8
+                                                    const documentCode = document8?.toString()?.padStart(2, '0') || ''
+                                                    if(hasdocument8 && isShipper && documentCode){
+                                                        fileName = `${row?.event_nember?.replaceAll('OFO', 'OFO2')?.replaceAll('IF', 'IF2') || ''}-${documentCode}-${document8?.group?.name || ''}`
+                                                    }
+                                                    else{
+                                                        fileName = row?.event_nember?.replaceAll('OFO', 'OFO2')?.replaceAll('IF', 'IF2') || ''
                                                     }
 
                                                     const commonButtons = (

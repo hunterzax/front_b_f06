@@ -1,5 +1,5 @@
 import { useFetchMasters } from "@/hook/fetchMaster"
-import { formatDateToDayMonthYear, formatDateToMonthYear, formatDateToMonthYearContractList, formatNumberThreeDecimal, generateDailyRange, generateHeaders, generateMonthlyRange, generateMonthlyRangeNotfix, sortByMonthYear, sumByZone, sumValuesByKey } from "@/utils/generalFormatter"
+import { formatDateToDayMonthYear, formatDateToMonthYear, formatDateToMonthYearContractList, formatNumberThreeDecimal, generateDailyRange, generateHeaders, generateMonthlyRange, sortByMonthYear, sumByZone, sumValuesByKey } from "@/utils/generalFormatter"
 import { table_col_arrow_sort_style, table_header_style, table_sort_header_style } from "@/utils/styles"
 import { useEffect, useState } from "react"
 
@@ -409,15 +409,11 @@ const FatherTableModify: React.FC<Props> = ({
     function updateHeadersLastFive(headerss: any[], fromDate: string, toDate: string) {
         let newDates: any;
 
-        // ✅ ขยาย toDate ให้ครอบคลุมถึงสิ้นเดือน
-        const [d, m, y] = toDate?.split('/')?.map(Number);
-        const toDateObj = new Date(y, m - 1, d);
-        if (dataContract?.id === 4) {
-            toDateObj.setDate(toDateObj.getDate() + 1);
-        } else {
-            toDateObj.setMonth(toDateObj.getMonth() + 1);
-        }
-        const extendedToDate = toDateObj.toLocaleDateString('en-GB'); // '01/01/2026'
+        // บวก 1 วัน/เดือนด้วย dayjs — Date.setMonth() จะล้นข้ามเดือนเมื่อวันเป็น 31
+        // เช่น 31/10 + 1 เดือน กลายเป็น 01/12 เท่ากับ 01/11 + 1 เดือน
+        const extendedToDate = dayjs(toDate, 'DD/MM/YYYY')
+            .add(1, dataContract?.id === 4 ? 'day' : 'month')
+            .format('DD/MM/YYYY');
 
         // ✅ Generate date range
         if (dataContract?.id === 4) {
@@ -477,16 +473,10 @@ const FatherTableModify: React.FC<Props> = ({
             toDate = maxDate;
         }
 
-        // ✅ ขยาย toDate อีก 1 เดือน
-        const [d, m, y]: any = toDate?.split('/').map(Number);
-        const toDateObj = new Date(y, m - 1, d);
-        if (dataContract?.id === 4) {
-            toDateObj.setDate(toDateObj.getDate() + 1);
-        } else {
-            toDateObj.setMonth(toDateObj.getMonth() + 1);
-        }
-        // toDateObj.setMonth(toDateObj.getMonth() + 1);
-        const extendedToDate = toDateObj.toLocaleDateString('en-GB');
+        // บวก 1 วัน/เดือนด้วย dayjs — Date.setMonth() จะล้นข้ามเดือนเมื่อวันเป็น 31
+        const extendedToDate = dayjs(toDate, 'DD/MM/YYYY')
+            .add(1, dataContract?.id === 4 ? 'day' : 'month')
+            .format('DD/MM/YYYY');
 
         // ✅ สร้าง range
         if (dataContract?.id === 4) {

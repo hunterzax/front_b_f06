@@ -401,7 +401,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         setModalErrorOpen(true)
                     } else {
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -409,6 +409,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         console.log('item : ', item);
                         // TSO edit DOC 39
                         const payload = {
+                            ...(item?.event_doc_status_id == 1 ? {event_doc_status_id: 1} : {}),
                             "generate": item?.generate,
                             "event_date": item?.event_date, //ใส่มาด้วย วันที่ออกเอกสารจาก doc 
                             "longdo_dict": item?.longdo_dict, //ใส่มาด้วย สำเนา
@@ -436,7 +437,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                             setModalErrorOpen(true)
                         } else {
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     } else {
@@ -458,7 +459,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg('Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     }
@@ -473,12 +474,13 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     const errorMsg = res_create?.response?.data?.error ?? res_create?.data?.error ?? res_create?.response?.error ?? res_create?.error;
 
                     if ([400, 500].includes(status)) {
+                        fetchData(0, 10);
                         setModalErrorMsg(errorMsg ? errorMsg : "Something went wrong.");
                         setModalErrorOpen(true)
                     } else {
                         // setFormOpen(false);
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -496,7 +498,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Event document been submitted.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
 
@@ -519,7 +521,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg('Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     }
@@ -541,7 +543,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     } else {
                         // setFormOpen(false);
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -567,7 +569,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     } else {
@@ -587,7 +589,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg('Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     }
@@ -606,7 +608,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         setModalErrorOpen(true)
                     } else {
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -632,7 +634,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     } else {
@@ -652,7 +654,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg('Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     }
@@ -941,7 +943,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                 type="select"
                                 value={srchEventType}
                                 onChange={(e) => setSrchEventType(e.target.value)}
-                                options={dataEmerTypeMain?.map((item: any) => ({
+                                options={(Array.isArray(dataEmerTypeMain) ? dataEmerTypeMain : []).map((item: any) => ({
                                     value: item.id,
                                     label: item.name_en
                                 }))}
@@ -953,7 +955,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                 type="select"
                                 value={srchEventStatus}
                                 onChange={(e) => setSrchEventStatus(e.target.value)}
-                                options={dataStatusMain?.map((item: any) => ({
+                                options={(Array.isArray(dataStatusMain) ? dataStatusMain : []).map((item: any) => ({
                                     value: item.name,
                                     label: item.name
                                 }))}

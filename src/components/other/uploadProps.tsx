@@ -69,7 +69,13 @@ const UploadProps: React.FC<components> = ({
                     const response: any = await uploadFileService('/files/uploadimage/', file);
 
                      
-                    let result: any = response?.files[0];
+                    let result = null;
+                    if(response?.file){
+                        result = response.file;
+                    }
+                    else if(Array.isArray(response?.files) && response?.files?.length > 0){
+                        result = response.files[0];
+                    }
                     setPreviewUrl(result.url);
                     onChange(result);
                     setfileStatus(undefined);

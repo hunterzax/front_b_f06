@@ -414,8 +414,12 @@ const ChartLongTerm2: React.FC<TableProps> = ({ dataChart, userPermission, find_
             </aside>
 
 
-            {/* <div className="flex justify-between w-full">
-                <div/>
+            <div className="flex justify-between w-full mb-2">
+                <span className="text-[16px] text-[#58585A] font-semibold content-center">
+                    {/* {dataChart?.area.name} Total Supply (MMBTU) */}
+                    {/* v1.0.90 เปลี่ยนหัว Graph จาก "Total Supply (MMBTU)" เป็น "Total Energy (MMBTU/D)" https://app.clickup.com/t/86ert2k26 */}
+                    {dataChart?.area.name}{` Total Energy (MMBTU/D)`}
+                </span>
 
                 <div className="flex gap-2 justify-end">
                     <BtnGeneral
@@ -427,14 +431,10 @@ const ChartLongTerm2: React.FC<TableProps> = ({ dataChart, userPermission, find_
                         can_export={userPermission ? userPermission?.f_export : false}
                     />
                 </div>
-            </div> */}
+            </div>
 
             <div className="flex justify-between items-center">
-                <span className="text-[16px] text-[#58585A] font-semibold ">
-                    {/* {dataChart?.area.name} Total Supply (MMBTU) */}
-                    {/* v1.0.90 เปลี่ยนหัว Graph จาก "Total Supply (MMBTU)" เป็น "Total Energy (MMBTU/D)" https://app.clickup.com/t/86ert2k26 */}
-                    {dataChart?.area.name}{` Total Energy (MMBTU/D)`}
-                </span>
+                <div/>
                 <div className="text-gray-600 px-2 text-[12px] h-5 rounded-sm flex gap-2 items-center">
                     <div className="h-0.5 w-4 bg-red-500"/>
                     {`Area Nominal Capacity: ${maxYValueShow.toLocaleString()}`}

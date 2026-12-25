@@ -57,11 +57,18 @@ const ModalAction: React.FC<FormExampleProps> = ({
 
                 try {
                     const response: any = await uploadFileService('/files/uploadimage/', file);
+                    let uploadedUrl: any = null;
+                    if(response?.file){
+                        uploadedUrl = response?.file?.url;
+                    }
+                    else if(Array.isArray(response?.files) && response?.files?.length > 0){
+                        uploadedUrl = response.files[0].url;
+                    }
                     // File uploaded successfully:
                     // setValue("url", response?.files[0]?.url);
                     // setPreviewUrl(response?.files[0]?.url)
-                    setValue("url", response?.file?.url);
-                    setPreviewUrl(response?.file?.url)
+                    setValue("url", uploadedUrl);
+                    setPreviewUrl(uploadedUrl)
                 } catch (error) {
                     // File upload failed
                 }

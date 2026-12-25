@@ -306,7 +306,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     } else {
                         // setFormOpen(false);
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -328,7 +328,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         setModalErrorOpen(true)
                     } else {
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Your changes have been saved.')
+                        setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                         setModalSuccessOpen(true);
                     }
                 }
@@ -347,7 +347,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     } else {
                         // setFormOpen(false);
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -373,7 +373,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     } else {
@@ -393,7 +393,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     }
@@ -415,7 +415,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     } else {
                         // setFormOpen(false);
                         await fetchData(0, 10);
-                        setModalSuccessMsg('Event document been submitted.')
+                        setModalSuccessMsg('Event document has been saved.')
                         setModalSuccessOpen(true);
                     }
                 } else {
@@ -463,7 +463,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg('Your changes have been saved.')
+                            setModalSuccessMsg(item?.event_doc_status_id == 1 ? 'Event document has been saved.' : 'Event document has been submitted.')
                             setModalSuccessOpen(true);
                         }
                     } else {
@@ -486,7 +486,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         } else {
                             // setFormOpen(false);
                             await fetchData(0, 10);
-                            setModalSuccessMsg(shipperCreateDraft ? 'Event document been submitted.' : 'Event Document been acknowledged.')
+                            setModalSuccessMsg(shipperCreateDraft ? 'Event document has been submitted.' : 'Event Document been acknowledged.')
                             setModalSuccessOpen(true);
                         }
                     }

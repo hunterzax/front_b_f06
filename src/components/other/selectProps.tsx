@@ -274,7 +274,7 @@ const SelectFormProps: React.FC<Props> = (
                 {(
                     isNoSort
                         ? optionRender?.slice() // ไม่ sort
-                        : optionRender
+                        : (Array.isArray(optionRender) ? optionRender : [])
                             ?.slice()
                             .sort((a: any, b: any) => {
                                 const valA = a?.[optionsText];

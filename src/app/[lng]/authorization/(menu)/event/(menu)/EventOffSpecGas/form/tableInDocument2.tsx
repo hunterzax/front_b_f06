@@ -49,7 +49,7 @@ const TableDocument2: React.FC<TableProps> = ({ tableData, isLoading, columnVisi
                     <tr className="h-9">
 
                         <th scope="col" className={`${table_header_style}`} >
-                            {`Document Code`}
+                            {`Event Code`}
                         </th>
 
                         <th scope="col" className={`${table_sort_header_style}`} onClick={() => handleSort("create_date", sortState, setSortState, setSortedData, mainData)}>
@@ -81,35 +81,47 @@ const TableDocument2: React.FC<TableProps> = ({ tableData, isLoading, columnVisi
 
                 <tbody>
                     {sortedData && sortedData.map((row: any, index: any) => {
+                        const fileNameEventNumber = dataOpenDocument ? dataOpenDocument?.event_runnumber?.event_nember?.replaceAll('OSG', 'OSG2') : 'offspec_document';
+                        const documentCode = row?.document_code?.toString()?.padStart(2, '0') || '';
+                        const groupName = row?.group ? row?.group?.name : '';
+                        const fileName = documentCode ? 
+                            `${fileNameEventNumber}-${documentCode}-${groupName}.pdf` :
+                            `${fileNameEventNumber}.pdf`;
                         return (
                             <tr
                                 key={row?.id}
                                 className={`${table_row_style}`}
                             >
 
-                                <td className="px-4 py-1 text-[#464255] ">{dataOpenDocument ? `${dataOpenDocument?.event_runnumber?.event_nember}/${row?.document_code || ""}-${row?.group?.name ?? ''}` : ''}</td>
+                                <td className="px-4 py-1 text-[#464255] ">{dataOpenDocument ? dataOpenDocument?.event_runnumber?.event_nember : ''}</td>
                                 <td className="px-4 py-1 text-[#464255] ">{row?.create_date ? formatDate(row?.create_date) : ''}</td>
-                                <td className="px-4 py-1 text-[#464255] ">{row?.group ? row?.group?.name : ''}</td>
+                                <td className="px-4 py-1 text-[#464255] ">{groupName}</td>
 
-                                <td className="px-4 py-1 text-center">
-                                    {(row?.event_doc_status_id === 3 || row?.event_doc_status_id === 4 || row?.event_doc_status_id === 5) && (
+                                <td className="px-4 py-1 text-center justify-items-center">
+                                    {(row?.event_doc_status_id === 3 || row?.event_doc_status_id === 4 || row?.event_doc_status_id === 5) ? (
                                         <div
-                                            className="mx-auto flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]"
+                                            className="mx-auto flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]"
                                             style={{ backgroundColor: row?.event_doc_status?.color }}
                                         >
                                             {row?.event_doc_status?.name ?? ''}
                                         </div>
+                                    ):(
+                                        <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]"
+                                            style={{ backgroundColor: '#D0E5FD' }}
+                                        >
+                                            Waiting For Reponse
+                                        </div>
                                     )}
                                 </td>
 
-                                <td className="px-4 py-1 text-[#464255] ">{`Document_${row?.id}.pdf`}</td>
+                                <td className="px-4 py-1 text-[#464255] ">{fileName}</td>
 
                                 <td className="px-4 py-1 text-center">
                                     <div
                                         className="mx-auto flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]"
                                     >
                                         <button type="button" className={class_btn_} disabled={false}
-                                            onClick={() => handleDownloadPDFTsoView('doc2', row?.id, row?.update_by, row?.group_id)}
+                                            onClick={() => handleDownloadPDFTsoView('doc2', row?.id, row?.update_by, row?.group_id, fileName)}
                                         >
                                             <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                         </button>

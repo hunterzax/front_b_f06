@@ -98,7 +98,7 @@ const ClientPage: React.FC<ClientProps> = () => {
 
     const [key, setKey] = useState(0);
     const [filteredDataTable, setFilteredDataTable] = useState<any>([]);
-    const [srchStartDate, setSrchStartDate] = useState<Date | null>(null);
+    const [srchStartDate, setSrchStartDate] = useState<Date | null>(new Date());
     const [srchZone, setSrchZone] = useState('');
     const [srchMode, setSrchMode] = useState('');
     const [srchTimeStamp, setSrchTimeStamp] = useState('');
@@ -107,8 +107,9 @@ const ClientPage: React.FC<ClientProps> = () => {
     const handleFieldSearch = async () => {
         setIsLoading(false)
 
+        const gasDay = srchStartDate ? dayjs(srchStartDate).tz("Asia/Bangkok").format("YYYY-MM-DD") : dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD");
         let body_post = {
-            gas_day: srchStartDate ? dayjs(srchStartDate).tz("Asia/Bangkok").format("YYYY-MM-DD") : dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD"), // YYYY-MM-DD ไม่เลือก ส่ง ว่าง "" || เข้ามาแล้วกด search เลยให้ default today
+            gas_day: gasDay, // YYYY-MM-DD ไม่เลือก ส่ง ว่าง "" || เข้ามาแล้วกด search เลยให้ default today
             zone: srchZone ? srchZone : "", // ไม่เลือก ส่ง ว่าง ""
             mode: srchMode ? srchMode : "", // ไม่เลือก ส่ง ว่าง ""
             active_mode: watch('active_mode'), // กำลังทำ ****
@@ -125,7 +126,7 @@ const ClientPage: React.FC<ClientProps> = () => {
         setFilteredDataTable(response?.data || response);
 
         // DATA TIMESTAMP || DATA MODE 
-        handleGetDataFilter(response?.data || response)
+        handleGetDataFilter(response?.data || response, gasDay)
 
         setCurrentPage(1);
 
@@ -151,7 +152,7 @@ const ClientPage: React.FC<ClientProps> = () => {
 
         setKey((prevKey) => prevKey + 1);
 
-        fetchData();
+        fetchData({zone: '', mode: '', timestamp: ''});
     };
 
     // ############### LIKE SEARCH ###############
@@ -223,35 +224,36 @@ const ClientPage: React.FC<ClientProps> = () => {
                     item?.gas_hour?.toString().replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     // (item?.gas_hour + ':00')?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     ((item?.gas_hour ? item.gas_hour.toString().padStart(2, '0') + ':00' : '')).replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) || // เติม 0 ด้านหน้าให้เป็น 2 หลัก แล้วตามด้วย ':00'
-                    formatDate(item?.timestamp)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    item?.timestamp?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    item?.zoneObj?.name?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    // formatDate(item?.timestamp)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    // item?.timestamp?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    (item?.timestamp ? dayjs(item?.timestamp, 'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY HH:mm:ss') : '').toLowerCase().replace(/\s+/g, '')?.trim().includes(queryLower) ||
+                    (item?.zone_text || item?.zoneObj?.name)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     item?.groupObj?.name?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     item?.mode?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
 
-                    formatNumberFourDecimal(item?.heatingValue_base)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimal(item?.baseInv)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimal(item?.high_dd)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.heatingValue_base || item?.hv)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.baseInv || item?.base_inventory_value)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.high_dd || item?.high_difficult_day)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.high_red)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.high_orange)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimal(item?.high_alert)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimal(item?.low_alert)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.high_alert || item?.alert_high)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.low_alert || item?.alert_low)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.low_orange)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.low_red)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimal(item?.low_dd)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimal(item?.low_dd || item?.low_difficult_day)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.low_max)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimal(item?.high_max)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
 
-                    formatNumberFourDecimalNoComma(item?.heatingValue_base)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimalNoComma(item?.baseInv)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimalNoComma(item?.high_dd)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.heatingValue_base || item?.hv)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.baseInv || item?.base_inventory_value)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.high_dd || item?.high_difficult_day)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.high_red)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.high_orange)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimalNoComma(item?.high_alert)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimalNoComma(item?.low_alert)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.high_alert || item?.alert_high)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.low_alert || item?.alert_low)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.low_orange)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.low_red)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
-                    formatNumberFourDecimalNoComma(item?.low_dd)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
+                    formatNumberFourDecimalNoComma(item?.low_dd || item?.low_difficult_day)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.low_max)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower) ||
                     formatNumberFourDecimalNoComma(item?.high_max)?.replace(/\s+/g, '').toLowerCase().trim().includes(queryLower)
 
@@ -281,8 +283,16 @@ const ClientPage: React.FC<ClientProps> = () => {
     const [dataZoneMasterZ, setDataZoneMasterZ] = useState<any>([]);
     const [dataTimestamp, setDataTimestamp] = useState<any>([]);
     const [dataMode, setDataMode] = useState<any>([]);
+    const [eachDayMode, setEachDayMode] = useState<Record<string, { mode: string; zone: string }[]>>({});
 
-    const fetchData = async () => {
+    const fetchData = async ( payload?: {
+        zone?: string;
+        mode?: string;
+        timestamp?: string;
+        // active_mode?: boolean;
+        // latest_daily_version?: boolean;
+        // latest_hourly_version?: boolean;
+    }) => {
         setIsLoading(false)
         try {
 
@@ -290,14 +300,15 @@ const ClientPage: React.FC<ClientProps> = () => {
             setValue('last_daily_version', false)
             setValue('last_hourly_version', false)
 
+            const gasDay = dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD");
             let body_post = {
-                gas_day: dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD"), // YYYY-MM-DD ไม่เลือก ส่ง ว่าง ""
-                zone: srchZone ? srchZone : "", // ไม่เลือก ส่ง ว่าง ""
-                mode: srchMode ? srchMode : "", // ไม่เลือก ส่ง ว่าง ""
+                gas_day: gasDay, // YYYY-MM-DD ไม่เลือก ส่ง ว่าง ""
+                zone: payload ? payload.zone : srchZone ? srchZone : "", // ไม่เลือก ส่ง ว่าง ""
+                mode: payload ? payload.mode : srchMode ? srchMode : "", // ไม่เลือก ส่ง ว่าง ""
                 active_mode: watch('active_mode'), // กำลังทำ ****
                 latest_daily_version: watch('last_daily_version'),  // กำลังทำ ****
                 latest_hourly_version: watch('last_hourly_version'),  // กำลังทำ ****
-                timestamp: srchTimeStamp ? srchTimeStamp : "", // ไม่เลือก ส่ง ว่าง ""
+                timestamp: payload ? payload.timestamp : srchTimeStamp ? srchTimeStamp : "", // ไม่เลือก ส่ง ว่าง ""
                 skip: 0, //part 1 = 0, part 2 = 100
                 limit: 100
             }
@@ -312,7 +323,7 @@ const ClientPage: React.FC<ClientProps> = () => {
             }, 300);
 
             // DATA TIMESTAMP || DATA MODE 
-            handleGetDataFilter(response?.data || response)
+            handleGetDataFilter(response?.data || response, gasDay)
 
         } catch (err) {
             // setError(err.message);
@@ -325,8 +336,7 @@ const ClientPage: React.FC<ClientProps> = () => {
         }, 300);
     };
 
-    const handleGetDataFilter = (data?: any) => {
-
+    const handleGetDataFilter = (data?: any, gasDay?: string) => {
         // DATA TIMESTAMP
         const data_timestamp = Array.from(
             new Map(
@@ -336,13 +346,29 @@ const ClientPage: React.FC<ClientProps> = () => {
         );
         setDataTimestamp(data_timestamp);
 
-        // DATA MODE
-        const data_mode = Array.from(
+        // DATA MODE: เก็บแยกตาม gas day แล้วเติมเฉพาะ mode ของวันนั้นที่ยังไม่มี
+        const dayKey = gasDay || dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD");
+        const incoming = Array.from(
             new Map(
-                (Array.isArray(data) ? data : []).map((item: any) => [item?.mode, { mode: item?.mode, zone: item?.zone_text }])
+                (Array.isArray(data) ? data : [])
+                    .filter((item: any) => item?.mode)
+                    .map((item: any) => [
+                        `${item.mode}||${item?.zone_text ?? ""}`,
+                        { mode: item.mode, zone: item?.zone_text }
+                    ])
             ).values()
         );
-        setDataMode(data_mode);
+
+        setEachDayMode((prev) => {
+            const existing = prev[dayKey] ?? [];
+            const existingKeys = new Set(existing.map((item) => `${item.mode}||${item.zone ?? ""}`));
+            const toAdd = incoming.filter((item) => !existingKeys.has(`${item.mode}||${item.zone ?? ""}`));
+            if (toAdd.length === 0) return prev;
+            return {
+                ...prev,
+                [dayKey]: [...existing, ...toAdd],
+            };
+        });
     }
 
     useEffect(() => {
@@ -354,6 +380,13 @@ const ClientPage: React.FC<ClientProps> = () => {
         );
         setDataZoneMasterZ(data_zone_de_dup);
     }, [zoneMaster])
+
+    useEffect(() => {
+        const selectedGasDay = srchStartDate
+            ? dayjs(srchStartDate).tz("Asia/Bangkok").format("YYYY-MM-DD")
+            : dayjs().tz("Asia/Bangkok").format("YYYY-MM-DD");
+        setDataMode(eachDayMode[selectedGasDay] ?? []);
+    }, [srchStartDate, eachDayMode])
     
     
 

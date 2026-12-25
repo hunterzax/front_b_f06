@@ -23,6 +23,19 @@ interface TableProps {
   userPermission?: any;
 }
 
+const keepNewerNominationPoint = (items: any[] = []) => {
+  const latestByPoint = new Map<string, any>()
+  items.forEach((item, index) => {
+    const pointName = item?.nomination_point?.nomination_point
+    const key = pointName == null || pointName === '' ? `__missing_${item?.id ?? index}` : String(pointName)
+    const current = latestByPoint.get(key)
+    if (!current || Number(item?.id) > Number(current?.id)) {
+      latestByPoint.set(key, item)
+    }
+  })
+  return Array.from(latestByPoint.values())
+}
+
 const TablePlanningFileSubmissionTemplate: React.FC<TableProps> = ({ openEditForm, openViewForm, openHistoryForm, tableData, isLoading, columnVisibility, userPermission, openAllFileModal, openViewPointModal }) => {
 
   const [sortState, setSortState] = useState({ column: null, direction: null });
@@ -152,6 +165,7 @@ const TablePlanningFileSubmissionTemplate: React.FC<TableProps> = ({ openEditFor
 
             <tbody>
               {(sortedData || [])?.map((row: any, index: any) => {
+                const nominationPoints = keepNewerNominationPoint(row?.planning_file_submission_template_nom)
                 return (
                 <tr
                   key={row?.id}
@@ -189,7 +203,7 @@ const TablePlanningFileSubmissionTemplate: React.FC<TableProps> = ({ openEditFor
                               e.stopPropagation(); // กันไม่ให้ row‑click ซ้อนทับ
                               openViewPointModal(
                                 row?.id,
-                                row?.planning_file_submission_template_nom,
+                                nominationPoints,
                               );
                             }}
                           >
@@ -201,7 +215,7 @@ const TablePlanningFileSubmissionTemplate: React.FC<TableProps> = ({ openEditFor
                           </button>
 
                           <span className="px-2 text-[#464255]">
-                            {row?.planning_file_submission_template_nom?.length ?? 0}
+                            {nominationPoints.length}
                           </span>
                         </div>
                       </div>

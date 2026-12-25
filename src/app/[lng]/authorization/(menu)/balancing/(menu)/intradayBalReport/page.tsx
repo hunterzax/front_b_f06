@@ -654,7 +654,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
     // ############### PAGINATION DETAIL TOTAL ###############
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(2);
+    const [itemsPerPage, setItemsPerPage] = useState(5);
     const [paginatedData, setPaginatedData] = useState<any[]>([]);
 
     const handlePageChange = (page: number) => {
@@ -663,7 +663,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
     const handleItemsPerPageChange = (itemsPerPage: number) => {
         setIsLoading(false);
-        setItemsPerPage(itemsPerPage);
+        setItemsPerPage(itemsPerPage/2);
         setCurrentPage(1);
 
         setTimeout(() => {

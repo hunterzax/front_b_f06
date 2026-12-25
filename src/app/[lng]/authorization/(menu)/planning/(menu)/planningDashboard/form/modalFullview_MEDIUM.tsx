@@ -1300,7 +1300,7 @@ const ModalFullViewMedium: React.FC<FormExampleProps> = ({open, onClose, data, d
 
                   setSrchArea([])
                 }}
-                options={entryExitMaster?.data?.map((item: any) => ({
+                options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                   value: item.id,
 
                   label: item.name

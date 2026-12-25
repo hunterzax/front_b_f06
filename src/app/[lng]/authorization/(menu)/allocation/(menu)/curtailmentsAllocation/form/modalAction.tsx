@@ -200,7 +200,7 @@ const ModalAction: React.FC<FormExampleProps> = ({
         }
 
         // const res_get_nom = await getService(`/master/allocation/select-nomination?area=${area}`);
-        const res_get_nom = await getService(`/master/allocation/select-nomination?area=${area}&gasDay=${toDayjs(watch("gas_day")).format("DD/MM/YYYY")}&ev=true`);
+        const res_get_nom = await getService(`/master/allocation/select-nomination?area=${area}&gasDay=${toDayjs(watch("gas_day")).format("DD/MM/YYYY")}&ev=true&hvByNomPoint=${tabIndex == 1}`);
         setEvData(res_get_nom?.hvFromEntryArea)
         setNomData(res_get_nom?.nom)
         const data_nom_mod = (res_get_nom?.data || []).map((item: any) => ({
@@ -293,7 +293,7 @@ const fnHvData = async (area_id:any, areaMaster:any, nomination_point:any, nomDa
         return f?.name === area_id
     })
     const areaUsed:any = zoneAreaMaster?.entry_exit_id === 2 ? zoneAreaMaster?.supply_reference_quality_area_by?.name : zoneAreaMaster?.name
-    const evGet = `${zoneAreaMaster?.zone?.name?.toLowerCase()}-${areaUsed?.toLowerCase()}`
+    const evGet = tabIndex == 1 ? `${zoneAreaMaster?.zone?.name?.toLowerCase()}-${areaUsed?.toLowerCase()}-${nomination_point?.toLowerCase()}` : `${zoneAreaMaster?.zone?.name?.toLowerCase()}-${areaUsed?.toLowerCase()}`
     const evUse = evData?.[evGet]
    
     const hv_ = evUse ? (evUse?.sumHvMultiplyVi / evUse?.sumVi) : 1

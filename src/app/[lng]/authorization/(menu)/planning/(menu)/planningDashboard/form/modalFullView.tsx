@@ -1156,7 +1156,7 @@ const ModalFullView: React.FC<FormExampleProps> = ({
                   type="select"
                   value={srchShipper}
                   onChange={(e) => setSrchShipper(e.target.value)}
-                  options={shipperGroupData?.data?.map((item: any) => ({
+                  options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => ({
                     value: item.id,
                     label: item.name,
                   }))}
@@ -1176,7 +1176,7 @@ const ModalFullView: React.FC<FormExampleProps> = ({
                   }
                   setSrchArea([]);
                 }}
-                options={entryExitMaster?.data?.map((item: any) => ({
+                options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                   value: item.id,
                   label: item.name,
                 }))}

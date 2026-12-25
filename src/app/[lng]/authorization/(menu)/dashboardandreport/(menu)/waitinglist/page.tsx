@@ -82,6 +82,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
   const [resetForm, setResetForm] = useState<() => void | null>()
   const [filteredDataTable, setFilteredDataTable] = useState<any>([])
   const [activeButtonData, setActiveButtonData] = useState<any>()
+  const [selectedMenu, setSelectedMenu] = useState<any>()
   const [key, setKey] = useState(0)
   const [srchLginMode, setSrchLginMode] = useState<any>('')
   const [srchGroup, setSrchGroup] = useState<any>([])
@@ -100,11 +101,12 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
     const currentSubMenu = subRes_?.length > 0 ? subRes_ : subMenu
 
-    const selectedMenu = currentSubMenu?.find((item: any) => item?.id === id)
+    const newSelectedMenu = currentSubMenu?.find((item: any) => item?.id === id)
 
-    if (!selectedMenu) return
+    setSelectedMenu(newSelectedMenu)
+    if (!newSelectedMenu) return
 
-    const menuName = selectedMenu?.name?.trim() ?? ''
+    const menuName = newSelectedMenu?.name?.trim() ?? ''
     const normalizedMenuName = menuName.toUpperCase()
 
     setActiveButton(id)
@@ -821,11 +823,23 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
       ...(originalMenuWaitingList || [])
         .filter((item: any) => {
-          return (data || []).some((d: any) => d?.menus_id === item?.menus_config_id && d?.b_manage === true)
+          return (data || []).some((d: any) => {
+            if(d?.menus_id === item?.menus_config_id && d?.b_manage === true){
+              const waitingMenu = data.find((menuData: any) => menuData.menus?.name === `Waiting List ${d?.menus?.name}` || menuData.menus?.name === `Waiting List ${d?.menus?.name?.replaceAll('tions', 'tion')}`)
+              if(waitingMenu?.b_manage === true){
+                return true
+              }
+            }
+            return false
+          })
         })
         .map((item: any) => {
+          const waitingMenu = data.find((menuData: any) => menuData.menus?.name === `Waiting List ${item?.name}` || menuData.menus?.name === `Waiting List ${item?.name?.replaceAll('tions', 'tion')}`)
           return {
             id: item?.menus_config_id || null,
+            f_export: waitingMenu?.f_export,
+            f_view: waitingMenu?.f_view,
+            b_manage: waitingMenu?.b_manage,
             name: item?.name || '',
             menuId: item?.id || ''
           }
@@ -995,7 +1009,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                           <div
                             key={key}
                             className="border-[#1C1D220F] border-[2px] p-4 rounded-xl overflow-hidden h-[250px] cursor-pointer hover:shadow-[1px_1px_1px_inset_rgba(20,115,161,1)] duration-200 ease-in-out"
-                            onClick={() => {
+                            onClick={selectedMenu?.f_view == 1 ? () => {
                               const getFilter = getPathDetail(getPath?.key)
 
                               if (getFilter) {
@@ -1007,7 +1021,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                   `/en/authorization/${getPath?.url}`
                                 )
                               }
-                            }}
+                            } : undefined}
                           >
                             <div className="h-[70%] w-full">
                               <p className="font-bold text-md text-[#58585A] line-clamp-2">
@@ -1117,8 +1131,13 @@ const NavMenuCustom = ({toggleNav, setToggleNav, subMenu, isLoading, handleClick
                 )}
               </section>
             </header>
+            {/*  */}
             {toggleNav &&
               subMenu?.map(({id, name}: any) => {
+                console.log('id : ', id);
+                console.log('name : ', name);
+                console.log('----');
+                
                 return (
                   <div key={id} className="pt-[10px] pl-[10px] ">
                     <div

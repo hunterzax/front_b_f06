@@ -441,7 +441,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
         }
 
         const shipperMap = new Map(
-            shipperGroupData?.data?.map((d: any) => [toPlain(d.id_name), d.name ?? ''])
+            (Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((d: any) => [toPlain(d.id_name), d.name ?? ''])
         );
 
         const filtered = dataTable?.map((row: any) => {

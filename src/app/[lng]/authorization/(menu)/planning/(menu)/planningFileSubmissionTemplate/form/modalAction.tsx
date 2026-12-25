@@ -51,6 +51,10 @@ const ModalAction: React.FC<FormExampleProps> = ({
 }) => {
     const { control, register, handleSubmit, setValue, reset, formState: { errors }, watch, clearErrors } = useForm<any>({ defaultValues: data });
 
+    const nominationPointKey = (Array.isArray(nominationPointData) ? nominationPointData : [])
+        .map((point: any) => `${point?.id}:${point?.nomination_point}`)
+        .join("|");
+
     const labelClass = "block mb-2 text-[16px] font-light";
     const textErrorClass = "text-red-500 text-[16px]";
 
@@ -105,23 +109,41 @@ const ModalAction: React.FC<FormExampleProps> = ({
                 setValue("term_type_id", data?.term_type_id || "");
                 setValue("group_id", data?.group_id || "");
                 // const nominationPointIds = data?.planning_file_submission_template_nom.map((item: any) => item.nomination_point_id);
-                console.log('nominationPointIdsEntry : 1');
-                const nominationPointIdsEntry = data?.planning_file_submission_template_nom?.filter((item: any) => `${item?.nomination_point?.entry_exit_id}` === `1`)?.map((item: any) => item.nomination_point_id);
-                console.log('nominationPointIdsEntry : ', nominationPointIdsEntry);
-                const nominationPointIdsExit = data?.planning_file_submission_template_nom?.filter((item: any) => `${item?.nomination_point?.entry_exit_id}` === `2`)?.map((item: any) => item.nomination_point_id);
+                const points = Array.isArray(nominationPointData) ? nominationPointData : [];
+                const resolveNominationPointId = (item: any) => {
+                    const matchedById = points.find((point: any) => String(point?.id) === String(item?.nomination_point_id));
+                    if (matchedById) return matchedById.id;
+
+                    const pointName = typeof item?.nomination_point === "string"
+                        ? item.nomination_point
+                        : item?.nomination_point?.nomination_point;
+                    const normalizedName = pointName?.toString().trim().toLowerCase();
+                    if (!normalizedName) return item?.nomination_point_id;
+
+                    const matchedByName = points.find((point: any) => point?.nomination_point?.toString().trim().toLowerCase() === normalizedName);
+                    return matchedByName?.id ?? item?.nomination_point_id;
+                };
+                const nomItems = data?.planning_file_submission_template_nom ?? [];
+                const nominationPointIds = Array.from(new Set(nomItems.map(resolveNominationPointId)));
+                const nominationPointIdsEntry = Array.from(new Set(
+                    nomItems.filter((item: any) => `${item?.nomination_point?.entry_exit_id}` === `1`).map(resolveNominationPointId)
+                ));
+                const nominationPointIdsExit = Array.from(new Set(
+                    nomItems.filter((item: any) => `${item?.nomination_point?.entry_exit_id}` === `2`).map(resolveNominationPointId)
+                ));
                 // setValue("nomination_point", data?.planning_file_submission_template_nom || []);
                 setValue("nomination_point_entry", nominationPointIdsEntry);
                 setValue("nomination_point_exit", nominationPointIdsExit);
                 
                 setValue("id", data?.id || "");
-                setSelectedValues(data?.planning_file_submission_template_nom ? data?.planning_file_submission_template_nom?.map((item: any) => item.nomination_point_id) : []);
+                setSelectedValues(nominationPointIds);
                 setTimeout(() => {
                     if (data) { setIsLoading(false); }
                 }, 300);
             }
         }
         fetchAndSetData();
-    }, [data, mode, setValue]);
+    }, [data, mode, setValue, nominationPointKey]);
 
     useEffect(() => {
         setResetForm(() => reset);

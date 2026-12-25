@@ -76,7 +76,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     const [forceRefetch, setForceRefetch] = useState(true);
     const dispatch = useAppDispatch();
 
-    const statusFromParam = nominationStatMaster?.data?.find(
+    const statusFromParam = (Array.isArray(nominationStatMaster?.data) ? nominationStatMaster?.data : []).find(
         (item: any) =>
             item?.name?.trim().toLowerCase() ===
             status_from_somewhere_else?.trim().toLowerCase()
@@ -687,7 +687,7 @@ useEffect(() => {
                 const genFilterURL = (data: any) => {
                     if (!useParams) {
                         const status: any = status_from_somewhere_else;
-                        const findStatusMaster: any = nominationStatMaster?.data?.find((item: any) => item?.name == status)?.id;
+                        const findStatusMaster: any = (Array.isArray(nominationStatMaster?.data) ? nominationStatMaster?.data : []).find((item: any) => item?.name == status)?.id;
                         const resultFilter = data?.filter((item: any) => {
                             return (
                                 (findStatusMaster ? item?.query_shipper_nomination_status?.id.toString() == findStatusMaster : true)

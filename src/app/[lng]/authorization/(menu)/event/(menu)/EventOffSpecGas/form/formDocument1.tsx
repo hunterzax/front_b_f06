@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {cutUploadFileName, formatFormDate} from '@/utils/generalFormatter'
+import {cutUploadFileName, formatFormDate, resolveMenuPermission} from '@/utils/generalFormatter'
 import dayjs from 'dayjs'
 import {SubmitHandler, useForm} from 'react-hook-form'
 import ModalConfirmSave from '@/components/other/modalConfirmSave'
@@ -31,6 +31,7 @@ const textErrorClass = 'text-red-500 text-[14px] '
 const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, mode, data, onSubmit, setIsOpenDocument, dataOpenDocument, modeOpenDocument}) => {
   const [dataPDFItem, setdataPDFItem] = useState<any>(null)
   const userDT: any = getUserValue()
+  const userPermission = resolveMenuPermission('Off-spec Gas', userDT)
   const {
     register,
     handleSubmit,
@@ -45,7 +46,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
   const modeDraft = dataOpenDocument?.document1?.event_doc_status_id === 1 ? true : false
   const isShipper = userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4 ? true : false
-  const isReadOnly = modeTemplate ? mode === 'view' : modeDraft ? false : mode === 'view' || mode == 'edit'
+  const isReadOnly = modeTemplate ? mode === 'view' : mode === 'view' ? true : mode == 'edit' ? !modeDraft : false
 
   const [isTsoEdited, setIsTsoEdited] = useState<boolean>(false)
 
@@ -159,6 +160,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
         // SET ข้อมูลลงฟอร์มนะ
         setValue('zone_ck', dataOpenDocument?.zone_ck)
+        setValue('zone_other', dataOpenDocument?.zone_other)
 
         setValue('event_nember', dataOpenDocument?.event_nember)
         setValue('event_date', dataOpenDocument?.document1?.event_date)
@@ -172,8 +174,10 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         setValue('input_duration_that_is_expected_to_be_completed', dataOpenDocument?.document1?.input_duration_that_is_expected_to_be_completed)
         setValue('event_doc_status_id', dataOpenDocument?.document1?.event_doc_status_id == 3 ? 'accepted' : dataOpenDocument?.document1?.event_doc_status_id == 4 ? 'rejected' : dataOpenDocument?.document1?.event_doc_status_id == 5 ? 'acknowledge' : '')
         setValue('input_note', dataOpenDocument?.document1?.input_note)
-        setFileNameEditText(dataOpenDocument?.document1?.event_document_file?.length > 0 ? cutUploadFileName(dataOpenDocument?.document1?.event_document_file[0]?.url) : '')
+        const fileName = dataOpenDocument?.document1?.event_document_file?.length > 0 ? cutUploadFileName(dataOpenDocument?.document1?.event_document_file[0]?.url) : ''
+        setFileNameEditText(fileName)
         setFileNameEditUrl(dataOpenDocument?.document1?.event_document_file?.length > 0 ? dataOpenDocument?.document1?.event_document_file[0]?.url : '')
+        setFileName(fileName || 'Maximum File 10 MB')
 
         if (modeOpenDocument == 'edit' && modeDraft){
           eventTemplateDoc()
@@ -187,8 +191,10 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   {
     /* Confirm Save */
   }
-  const handleSaveConfirm = async (data?: any) => {
+  const handleSaveConfirm = async (data?: any, event?: any) => {
+    const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
     // template
+    console.log('modeTemplate : ', modeTemplate);
     if (modeTemplate) {
       console.log('data : ', data)
       if (mode == 'create') {
@@ -244,7 +250,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           file: fileUrl !== '' ? [fileUrl] : []
         }
         setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: shipper_create, data: data}]})
-        setDataSubmit(shipper_create)
+        setDataSubmit(isSaveDraft ? {...shipper_create, event_doc_status_id: 1} : shipper_create)
         setModaConfirmSave(true)
       } else {
         // https://localhost:4001/master/event/offspec-gas/doc1/pdf/33
@@ -252,8 +258,11 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         if (isShipper && dataOpenDocument?.event_status_id === 1) {
           const shipper_action = {
             ...data,
+            zone_ck: (watch('zone_ck') && Number(watch('zone_ck'))) || null,
+            zone_other: watch('zone_other') || null,
+            zone_text: watch('zone_ck') == 1 ? 'East' : watch('zone_ck') == 2 ? 'West' : watch('zone_ck') == 3 ? 'East - West' : watch('zone_other') || null,
             document_id: documentOneId, // เอาไว้ใช้เส้น put master/event/offspec-gas/doc1/13
-            event_doc_status_id: 2 // 3 Accept, 4 Reject, 5 Acknowledge
+            event_doc_status_id: isSaveDraft ? 1 : 2 // 3 Accept, 4 Reject, 5 Acknowledge
           }
           setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: shipper_action, data: data}]})
           setDataSubmit(shipper_action)
@@ -436,30 +445,35 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         )}
 
         <div className="flex gap-4 pt-4">
+          <div className="w-full">
+            <label className={`${labelClass}`}>
+                <span className="text-red-500">*</span>
+                {`ระบบส่งก๊าซ`}
+            </label>
           <div className="gap-2 w-full h-[44px] flex items-center ">
             <label className="w-[180px] text-[#58585A] whitespace-nowrap">
-              <input type="radio" {...register('zone_ck', {required: false})} value="1" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : true} checked={watch('zone_ck') == 1} className="mr-1 accent-[#1473A1]" />
+              <input type="radio" {...register('zone_ck', {required: false})} value="1" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : !modeDraft} checked={watch('zone_ck') == 1} className="mr-1 accent-[#1473A1]" />
               {`Onshore East`}
             </label>
 
             <label className="w-[180px] text-[#58585A] whitespace-nowrap">
-              <input type="radio" {...register('zone_ck', {required: false})} value="2" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : true} checked={watch('zone_ck') == 2} className="mr-1 accent-[#1473A1]" />
+              <input type="radio" {...register('zone_ck', {required: false})} value="2" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : !modeDraft} checked={watch('zone_ck') == 2} className="mr-1 accent-[#1473A1]" />
               {`Onshore West`}
             </label>
 
             <label className="w-[250px] text-[#58585A] whitespace-nowrap">
-              <input type="radio" {...register('zone_ck', {required: false})} value="3" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : true} checked={watch('zone_ck') == 3} className="mr-1 accent-[#1473A1]" />
+              <input type="radio" {...register('zone_ck', {required: false})} value="3" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : !modeDraft} checked={watch('zone_ck') == 3} className="mr-1 accent-[#1473A1]" />
               {`Onshore East - West`}
             </label>
 
             <label className="w-full flex items-center gap-2 text-[#58585A] mr-8 whitespace-nowrap">
-              <input type="radio" {...register('zone_ck', {required: false})} value="4" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : true} checked={watch('zone_ck') == 4} className="mr-1 accent-[#1473A1]" />
+              <input type="radio" {...register('zone_ck', {required: false})} value="4" disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : !modeDraft} checked={watch('zone_ck') == 4} className="mr-1 accent-[#1473A1]" />
               {`Other`}
 
               {watch('zone_ck') == 4 && (
                 <input
                   type="text"
-                  disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : true}
+                  disabled={modeTemplate ? mode === 'view' : mode === 'create' ? false : !modeDraft}
                   {...register('zone_other', {required: false})}
                   value={watch('zone_other')}
                   onChange={(e) => setValue('zone_other', e?.target?.value ?? '')}
@@ -467,6 +481,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                 />
               )}
             </label>
+          </div>
           </div>
         </div>
 
@@ -480,7 +495,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 255) {
+                if (e?.target?.value?.length <= 255) {
                   setValue('longdo_dict', e?.target?.value ?? '')
                 }
               }}
@@ -510,7 +525,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 255) {
+                if (e?.target?.value?.length <= 255) {
                   setValue('input_delivery_point_at_the_scene', e?.target?.value ?? '')
                 }
               }}
@@ -535,7 +550,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 255) {
+                if (e?.target?.value?.length <= 255) {
                   setValue('input_date_time_of_the_incident', e?.target?.value ?? '')
                 }
               }}
@@ -563,7 +578,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 500) {
+                if (e?.target?.value?.length <= 500) {
                   setValue('input_gas_quality_is_not_in_the_gas_quality_requirements', e?.target?.value ?? '')
                 }
               }}
@@ -591,7 +606,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 255) {
+                if (e?.target?.value?.length <= 255) {
                   setValue('input_more', e?.target?.value ?? '')
                 }
               }}
@@ -616,7 +631,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 500) {
+                if (e?.target?.value?.length <= 500) {
                   setValue('input_reason_the_gas_quality_requirements', e?.target?.value ?? '')
                 }
               }}
@@ -644,7 +659,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               label=""
               multiline
               onChange={(e) => {
-                if (e.target.value.length <= 255) {
+                if (e?.target?.value?.length <= 255) {
                   setValue('input_duration_that_is_expected_to_be_completed', e?.target?.value ?? '')
                 }
               }}
@@ -664,7 +679,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
         {/* File */}
         {/* ถ้าเป็น edit แสดงอันนี้ */}
-        {!modeTemplate && (mode == 'edit' || mode == 'view') && fileNameEditTextUrl !== '' && (
+        {!modeTemplate && ((mode == 'edit' && !isShipper) || mode == 'view') && fileNameEditTextUrl !== '' && (
           <div className="grid grid-cols-2 gap-4 pt-3">
             <div className="col-span-2 ">
               <label className={`${labelClass} !font-light`}>{`File`}</label>
@@ -688,7 +703,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
         {/* File */}
         {/* ถ้าเป็น create แสดงอันนี้ */}
-        {!modeTemplate && (mode == 'create' || (isShipper && dataOpenDocument?.event_doc_status_id === 1)) && (
+        {!modeTemplate && (mode == 'create' || (isShipper && dataOpenDocument?.document1?.event_doc_status_id === 1)) && (
           <div className="grid grid-cols-2 gap-4 pt-3">
             <div>
               <label className={`${labelClass}`}>{`File`}</label>
@@ -713,7 +728,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         )}
 
         {/* ส่วนของผู้ให้บริการ */}
-        {!modeTemplate && isReadOnly && !isShipper && (
+        {!modeTemplate && (isReadOnly || !isShipper ) && !modeDraft && (
           <div className="grid grid-cols-2 gap-4 pt-3">
             <span className="text-[#58585A] font-semibold">
               <span className="text-red-500">*</span>ส่วนของผู้ให้บริการ
@@ -799,7 +814,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         )}
 
         {/* หมายเหตุ */}
-        {!modeTemplate && isReadOnly && !isShipper && (
+        {!modeTemplate && (isReadOnly || !isShipper ) && !modeDraft && (
           <div className="grid grid-cols-2 gap-4 pt-3">
             <div className="w-full col-span-2">
               <label className={`${labelClass} !font-light`}>{`หมายเหตุ`}</label>
@@ -809,7 +824,7 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                 label=""
                 multiline
                 onChange={(e) => {
-                  if (e.target.value.length <= 500) {
+                  if (e?.target?.value?.length <= 500) {
                     setValue('input_note', e?.target?.value ?? '')
                   }
                 }}
@@ -829,13 +844,23 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         )}
 
         <div className="flex justify-end pt-8">
-          {mode !== 'view' && (
+          {!modeTemplate && (mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && (
+            <button
+              type="submit"
+              name="save-draft"
+              className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              disabled={isShipper && dataOpenDocument?.event_status_id === 1 ? false : (mode == 'edit' && isTsoEdited) || mode == 'create' ? false : true}
+            >
+              Save Draft
+            </button>
+          )}
+          {mode !== 'view' && (modeTemplate  ? true : mode !== 'create' && userPermission?.f_approved) && (
             <button
               type="submit"
               className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
               disabled={modeTemplate ? mode === 'view' : isShipper && dataOpenDocument?.event_status_id === 1 ? false : (mode == 'edit' && isTsoEdited) || mode == 'create' ? false : true} // Edit : กรณีที่ยังไม่ใส่ข้อมูลอะไร ให้ disable ปุ่ม save ไว้ https://app.clickup.com/t/86eupj55d
             >
-              {modeTemplate ? 'Save Template' : mode === 'create' ? 'Save Darft' : modeDraft ? 'Submit' : 'Save'}
+              {modeTemplate ? 'Save Template' : modeDraft ? 'Submit' : 'Save'}
             </button>
           )}
         </div>
@@ -857,13 +882,18 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             }, 1000)
           }
         }}
-        title={modeTemplate ? 'Save Template' : mode == 'create' ? 'Confirm Submission' : 'Confirm Save'}
+        title={modeTemplate ? 'Save Template' : dataSubmit?.event_doc_status_id == 1 ? 'Confirm Save' : isShipper ? 'Confirm Submission' : 'Confirm Save'}
         description={
           modeTemplate ? (
             <div className=" w-full">
               <div className="text-center">{`Do you want save template now ?`}</div>
             </div>
-          ) : mode == 'create' ? (
+          ) :  dataSubmit?.event_doc_status_id == 1 ? (
+            <div className=" w-full">
+              {dataPDFItem && <PdfDoc1 data={dataPDFItem} />}
+              <div className="text-center">{`Do you want to save draft now ?`}</div>
+            </div>
+          ) : isShipper ? (
             <div className=" w-full">
               {dataPDFItem && <PdfDoc1 data={dataPDFItem} />}
               <div className="text-center">{`Do you want to submit now ?`}</div>
@@ -871,13 +901,13 @@ const FormDocument1: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           ) : (
             <div className=" w-full">
               {dataPDFItem && <PdfDoc1 data={dataPDFItem} />}
-              <div className="text-center">{`Do you want to save the changes ?`}</div>
+              <div className="text-center">{`Do you want to save now ?`}</div>
             </div>
           )
         }
         menuMode="confirm-save"
         btnmode="split"
-        btnsplit1={modeTemplate ? 'Save' : mode == 'create' ? 'Submit' : 'Save'}
+        btnsplit1={modeTemplate ? 'Save' : dataSubmit?.event_doc_status_id == 1 ? 'Save Draft' : isShipper ? 'Submit' : 'Save'}
         btnsplit2="Cancel"
         stat="none"
       />

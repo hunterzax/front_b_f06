@@ -175,7 +175,10 @@ const ClientPage: React.FC<ClientProps> = () => {
 
         const output = (initialColumns || [])
         ?.filter((item: any) => columnVisibilityNew?.[item?.key] && item?.key !== "action")
-        ?.map((item: any) => item?.label);
+        ?.map((item: any) => item?.label2 || item?.label);
+        if(output.includes("Time")) {
+            output.push("Plan/Actual")
+        }
 
         if (data) {
             data.exportFile = {

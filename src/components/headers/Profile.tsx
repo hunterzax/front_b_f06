@@ -38,11 +38,14 @@ function Profile({ mode }: any) {
     channel.postMessage("logout");
     channel.close();
 
-    await mutateLogout();
+    await mutateLogout(); 
+    // setCookie('redirectAfterLogin', null, 0)
+    
+    // https://app.clickup.com/t/9018502823/86eycdwvq
     setCookie('redirectAfterLogin', pathname, 1);
     router.replace("/en/signin");
   };
-
+ 
   return (
     <div className="pl-3 ml-1.5 flex items-start gap-2">
       <div className="inline-block mr-2 h-auto min-h-[1em] w-0.5 self-stretch bg-[#DFE4EA] dark:bg-white/10"></div>

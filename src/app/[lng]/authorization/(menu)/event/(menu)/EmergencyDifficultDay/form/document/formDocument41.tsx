@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {cutUploadFileName, formatFormDate} from '@/utils/generalFormatter'
+import {cutUploadFileName, formatFormDate, resolveMenuPermission} from '@/utils/generalFormatter'
 import dayjs from 'dayjs'
 import {SubmitHandler, useForm} from 'react-hook-form'
 import ModalConfirmSave from '@/components/other/modalConfirmSave'
@@ -128,6 +128,7 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
   const modeDraft = dataOpenDocument?.event_doc_status_id === 1 ? true : false
   const isReadOnly = modeTemplate ? mode === 'view' : modeDraft ? false : mode === 'view'
   const isShipper = userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4 ? true : false
+  const userPermission = resolveMenuPermission('Emergency/Difficult Day', userDT)
 
   const [dataTable, setDataTable] = useState<any>([])
 
@@ -156,6 +157,10 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
     ;(dataOpenDocument?.event_doc_gas_shipper_41 ?? []).map((eventDocGasShipper41: any, index: number) => {
       const commandIndex = index + 1
       const groupIds = eventDocGasShipper41?.event_doc_gas_shipper_match_41?.map((item: any) => item?.event_document_emer?.group_id)
+      const documentCodes = (eventDocGasShipper41?.event_doc_gas_shipper_match_41 ?? [])
+        .map((item: any) => item?.event_document_emer?.document_code)
+        .filter((code: any) => code != null && code !== '')
+      const existingDocumentCode = documentCodes.reduce((max: any, code: any) => (Number(code) > Number(max) ? code : max), documentCodes[0]) || null
       if (groupIds) {
         const filteredShippers = dataShipperMaster?.filter((item: any) => groupIds?.includes(item.id)) || []
         const defaultIds = filteredShippers?.map((s: any) => s.id) || [] // เอา id
@@ -174,6 +179,7 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
                     io: eventDocGasShipper41.io,
                     value: eventDocGasShipper41.value,
                     more: eventDocGasShipper41.more,
+                    documentCode: existingDocumentCode,
                     fileNameEditText: eventDocGasShipper41.event_doc_gas_shipper_file_41?.length > 0 ? cutUploadFileName(eventDocGasShipper41.event_doc_gas_shipper_file_41[0]?.url) : '',
                     fileNameEditTextUrl: eventDocGasShipper41.event_doc_gas_shipper_file_41?.length > 0 ? eventDocGasShipper41.event_doc_gas_shipper_file_41[0]?.url : '',
                     fileName: 'Maximum File 10 MB',
@@ -195,6 +201,7 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
               io: eventDocGasShipper41?.io,
               value: eventDocGasShipper41?.value,
               more: eventDocGasShipper41?.more,
+              documentCode: existingDocumentCode,
               fileNameEditText: (eventDocGasShipper41?.event_doc_gas_shipper_file_41?.length ?? 0) > 0 ? cutUploadFileName(eventDocGasShipper41?.event_doc_gas_shipper_file_41?.[0]?.url) : '',
               fileNameEditTextUrl: (eventDocGasShipper41?.event_doc_gas_shipper_file_41?.length ?? 0) > 0 ? eventDocGasShipper41?.event_doc_gas_shipper_file_41?.[0]?.url : '',
               fileName: 'Maximum File 10 MB',
@@ -212,8 +219,22 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
 
   // #region SET RESET for Shipper
   const setDataChudTeeForShipper = () => {
-    const isGenerate = dataOpenDocument?.event_doc_status_id == 6
-    ;(dataOpenDocument?.event_doc_gas_shipper_41 ?? []).map((eventDocGasShipper41: any, index: number) => {
+    const isGenerate = dataOpenDocument?.event_doc_status_id == 6;
+
+    let data = [];
+    if(Array.isArray(dataOpenDocument?.event_doc_gas_shipper_41) && dataOpenDocument?.event_doc_gas_shipper_41.length > 0){
+      data = dataOpenDocument?.event_doc_gas_shipper_41;
+    } else{
+      data = dataOpenDocument?.event_doc_gas_shipper_match_41?.flatMap((eventDocGasShipperMatch41: any) => {
+        return {
+          ...eventDocGasShipperMatch41.event_doc_gas_shipper_41,
+          event_document_emer: eventDocGasShipperMatch41.event_document_emer,
+          event_document_emer_id: eventDocGasShipperMatch41.event_document_emer_id,
+        }
+      }) ?? []
+    }
+
+    data.map((eventDocGasShipper41: any, index: number) => {
       const commandIndex = index + 1
       const groupIds = eventDocGasShipper41?.event_document_emer?.group_id
       if (groupIds) {
@@ -449,7 +470,8 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
   {
     /* Confirm Save */
   }
-  const handleSaveConfirm = async (data?: any) => {
+  const handleSaveConfirm = async (data?: any, event?: any) => {
+    const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
     if (modeTemplate) {
       setDataSubmit({
         template_name: data?.template_name,
@@ -474,8 +496,9 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
             io: watch(`doc_41_perm_lod_${commandIndex}`) == 3 || watch(`doc_41_perm_lod_${commandIndex}`) == '3' ? null : watch(`doc_41_jud_soong_kaw_ook_${commandIndex}`) ? parseInt(watch(`doc_41_jud_soong_kaw_ook_${commandIndex}`)) : null, // 3 จุดส่งเข้า, 4 จุดส่งออก
             value: watch(`doc_41_value_${commandIndex}`),
             more: watch(`doc_41_more_${commandIndex}`),
+            documentCode: commandItem.documentCode,
             shipper: Array.from(new Set([...commandItem.selectedShippers, ...commandItem.defaultShippersId])),
-            file: commandItem?.fileUrl !== '' ? [commandItem?.fileUrl] : []
+            file: commandItem.fileUrl !== '' ? [commandItem.fileUrl] : []
           }
         })
 
@@ -500,26 +523,28 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
         }
         setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...payload_tso_create}, data: data}], shipperData: shipperData})
 
-        setDataSubmit(payload_tso_create)
+        setDataSubmit(isSaveDraft ? {...payload_tso_create, event_doc_status_id: 1} : payload_tso_create)
         setModaConfirmSave(true)
       } else {
         let data_post_na: any = {}
-        if (!isShipper) {
           const gasShipper41 = commandList.map((commandItem, index) => {
             const commandIndex = index + 1
             return {
-              id: dataOpenDocument?.event_doc_status_id == 6 ? commandItem?.id : null,
+              id: (dataOpenDocument?.event_doc_status_id == 6 || dataOpenDocument?.event_doc_status_id == 2) ? commandItem?.id : null,
               ir: watch(`doc_41_perm_lod_${commandIndex}`) == 3 || watch(`doc_41_perm_lod_${commandIndex}`) == '3' ? null : parseInt(watch(`doc_41_perm_lod_${commandIndex}`)), // 1 เพิ่ม, 2 ลด
               iother: watch(`doc_41_perm_lod_${commandIndex}`) == 3 || watch(`doc_41_perm_lod_${commandIndex}`) == '3' ? 5 : null, // 5 อื่นๆ ถ้าเลือก ir รน 1 - 4 ให้ null
               io: watch(`doc_41_perm_lod_${commandIndex}`) == 3 || watch(`doc_41_perm_lod_${commandIndex}`) == '3' ? null : watch(`doc_41_jud_soong_kaw_ook_${commandIndex}`) ? parseInt(watch(`doc_41_jud_soong_kaw_ook_${commandIndex}`)) : null, // 3 จุดส่งเข้า, 4 จุดส่งออก
               value: watch(`doc_41_value_${commandIndex}`), // ปริมาณ
               more: watch(`doc_41_more_${commandIndex}`), // เพิ่มเติม
+              documentCode: commandItem.documentCode,
               shipper: Array.from(new Set([...(commandItem?.selectedShippers || []), ...(commandItem?.defaultShippersId || [])])),
               file: commandItem?.fileUrl !== '' ? [commandItem?.fileUrl] : []
             }
           })
+        if (!isShipper) {
           // mode edit tso
           data_post_na = {
+            ...(isSaveDraft ? {event_doc_status_id: 1} : {}),
             generate: dataOpenDocument?.event_doc_status_id == 6 ? true : false, // true gen , false default
             id_runnumber: dataOpenDocument?.event_runnumber_emer_id, // ใส่มาตอน edit version
             id_documents: dataOpenDocument?.id, // ตอนสร้าง null | ถ้าใส่ id_runnumber ใส่มาด้วย | ตอน edit version ส่งมาด้วย | (ถ้าตอน status generate ส่ง id มาด้วย )
@@ -548,7 +573,25 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
           }
         }
 
-        setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...data_post_na}, data: data}], shipperData: shipperData})
+        setdataPDFItem({
+          userDT: userDT,
+          dataOpenDocument: dataOpenDocument,
+          data: [
+            {
+              item: {
+                ...data,
+                ...data_post_na,
+                ...(isShipper ? {
+                  gas_shipper_41: gasShipper41
+                } : {
+                  gas_shipper_41: gasShipper41.filter((item: any) => item.id == null)
+                })
+              },
+              data: data
+            }
+          ],
+          shipperData: shipperData
+        })
 
         setDataSubmit(data_post_na)
         setModaConfirmSave(true)
@@ -898,6 +941,7 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
                     setValue('doc_41_input_incident', find_doc1_data?.event_document_emer?.[0].doc_39_input_incident) //จาก doc39
                     setValue('doc_41_input_detail_incident', find_doc1_data?.event_document_emer?.[0].doc_39_input_detail_incident) //จาก doc39
                     setValue('doc_41_input_expected_day_time', find_doc1_data?.event_document_emer?.[0].doc_39_input_expected_day_time) //จาก doc39
+                    setValue('doc_41_input_note', find_doc1_data?.event_document_emer?.[0].doc_39_input_note) //จาก doc39
 
                     // set email group กลับที่เดิม
                     const emailGroupForEventDataX = (find_doc1_data?.event_document_emer ?? [])
@@ -1052,10 +1096,10 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
                     <input
                       type="text"
                       disabled={true}
-                      {...register('event_doc_ofo_gas_tranmiss_other', {required: false})}
-                      value={watch('event_doc_ofo_gas_tranmiss_other')}
-                      onChange={(e) => setValue('event_doc_ofo_gas_tranmiss_other', e?.target?.value ?? '')}
-                      className={`text-[14px] block md:w-full ps-5 focus:!ps-5 hover:!ps-5 pe-10 h-[34px] border-b-[1px] bg-white border-[#DFE4EA] outline-none bg-opacity-100 focus:border-[#00ADEF] ${errors.event_doc_ofo_gas_tranmiss_other && 'border-red-500'}`}
+                      {...register('event_doc_emer_gas_tranmiss_other', {required: false})}
+                      value={watch('event_doc_emer_gas_tranmiss_other') || ''}
+                      onChange={(e) => setValue('event_doc_emer_gas_tranmiss_other', e?.target?.value ?? '')}
+                      className={`text-[14px] block md:w-full ps-5 focus:!ps-5 hover:!ps-5 pe-10 h-[34px] border-b-[1px] bg-white border-[#DFE4EA] outline-none bg-opacity-100 focus:border-[#00ADEF] ${errors.event_doc_emer_gas_tranmiss_other && 'border-red-500'}`}
                     />
                   )}
                 </label>
@@ -1869,13 +1913,23 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
           console.log('validateList', validateList)
           return (
             <div className="flex justify-end pt-8">
-              {mode !== 'view' && !shouldHideButton && (
+              {!modeTemplate && (mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                <button
+                  type="submit"
+                  name="save-draft"
+                  className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  disabled={modeDraft ? false : validateList.length > 0 || isShipper ? false : !!trickerEdit}
+                >
+                  Save Draft
+                </button>
+              )}
+              {mode !== 'view' && !shouldHideButton && (modeTemplate  ? true : mode !== 'create' && userPermission?.f_approved) && (
                 <button
                   type="submit"
                   className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
                   disabled={modeTemplate ? mode === 'view' : modeDraft ? false : validateList.length > 0 || isShipper ? false : !!trickerEdit}
                 >
-                  {modeTemplate ? 'Save Template' : mode === 'create' ? 'Save Darft' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
+                  {modeTemplate ? 'Save Template' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
                 </button>
               )}
             </div>
@@ -1899,13 +1953,18 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
             }, 1000)
           }
         }}
-        title={modeTemplate ? 'Save Template' : mode == 'create' ? 'Confirm Submission' : isShipper ? 'Confirm Acknowledge' : mode == 'edit' ? 'Confirm Save' : 'Confirm'}
+        title={modeTemplate ? 'Save Template' : dataSubmit?.event_doc_status_id == 1 ? 'Confirm Save' : modeDraft ? 'Confirm Submission' : isShipper ? 'Confirm Acknowledge' : 'Confirm Save'}
         description={
           modeTemplate ? (
             <div className=" w-full">
               <div className="text-center">{`Do you want save template now ?`}</div>
             </div>
-          ) : mode == 'create' ? (
+          ) : dataSubmit?.event_doc_status_id == 1 ? (
+            <div className=" w-full">
+              {dataPDFItem && <PdfDoc4 data={dataPDFItem} />}
+              <div className="text-center">{`Do you want to save draft now ?`}</div>
+            </div>
+          ) : modeDraft ? (
             <div className=" w-full">
               {dataPDFItem && <PdfDoc4 data={dataPDFItem} />}
               <div className="text-center">{`Do you want to submit now ?`}</div>
@@ -1916,17 +1975,15 @@ const FormDocument41: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
               <div className="text-center">{`Do you want to Acknowledge now ?`}</div>
             </div>
           ) : (
-            mode == 'edit' && (
               <div className=" w-full">
                 {dataPDFItem && <PdfDoc4 data={dataPDFItem} />}
-                <div className="text-center">{`Do you want to save the changes ?`}</div>
+                <div className="text-center">{`Do you want to save now ?`}</div>
               </div>
-            )
           )
         }
         menuMode="confirm-save"
         btnmode="split"
-        btnsplit1={modeTemplate ? 'Save' : mode == 'create' ? 'Submit' : mode == 'edit' ? 'Save' : 'Acknowledge'}
+        btnsplit1={modeTemplate ? 'Save' : dataSubmit?.event_doc_status_id == 1 ? 'Save Draft' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
         btnsplit2="Cancel"
         stat="none"
       />

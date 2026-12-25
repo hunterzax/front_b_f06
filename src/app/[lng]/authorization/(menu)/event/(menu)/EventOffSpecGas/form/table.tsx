@@ -214,7 +214,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
         if (!doc3) return false;
 
         if (Array.isArray(doc3)) {
-            const first = doc3[0];
+            const first = doc3.find((item: any) => !item?.ref_document);
             if (first?.event_doc_status_id === 1 && (first?.user_type_id === 3 || first?.user_type_id === 4)) {
                 return isShipper;
             }
@@ -239,7 +239,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
     }
 
     // ############### DOWNLOAD PDF ###############
-    const handleDownloadPDF = async (doc_no: any, document_id: any) => {
+    const handleDownloadPDF = async (doc_no: any, document_id: any, fileName?: string) => {
 
         try {
             const res_pdf = await getServiceArrayBuffer(`/master/event/offspec-gas/${doc_no}/pdf/${document_id}`);
@@ -255,6 +255,9 @@ const TableOffspecGas: React.FC<TableProps> = ({
             } else if (contentType === 'application/zip' || contentType === 'application/x-zip-compressed') {
                 fileExtension = 'zip';
                 mimeType = 'application/zip';
+                if (fileName?.includes('OSG3')) {
+                    fileName = fileName.slice(0, fileName.indexOf('OSG3') + 4)
+                }
             } else {
                 // ใช้ magic number เดา
                 if (buffer?.length >= 2 && buffer[0] === 0x25 && buffer[1] === 0x50) {
@@ -275,7 +278,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
             a.href = url;
             // a.download = `document_${document_id}.${fileExtension}`;
             // a.download = `document_${doc_no}.${fileExtension}`;
-            a.download = `${dayjs().format("YYYY")}_OSG_${pad4(document_id)}.${fileExtension}`;
+            a.download = fileName ? `${fileName}.${fileExtension}` : `${dayjs().format("YYYY")}_OSG_${pad4(document_id)}.${fileExtension}`;
 
             document.body.appendChild(a);
             a.click();
@@ -576,7 +579,14 @@ const TableOffspecGas: React.FC<TableProps> = ({
                         </thead>
                         <tbody>
                             {(sortedData || [])?.map((row: any, index: any) => {
-                                
+                                let fileNameDoc1 = '';
+                                if(row?.document1?.document_code){
+                                    fileNameDoc1 = `${row?.event_nember?.replace('OSG', 'OSG1') || ''}-${row?.document1?.document_code?.toString()?.padStart(2, '0') || ''}-TSO`
+                                }
+                                else{
+                                    fileNameDoc1 = row?.event_nember?.replace('OSG', 'OSG1') || ''
+                                }
+
                                 return (
                                 <tr key={row?.id ?? index} className={`${table_row_style}`}
                                 >
@@ -709,7 +719,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                                             }}
                                                         >
                                                             <button type="button" className={class_btn_} disabled={false}
-                                                                onClick={() => handleDownloadPDF('doc1', row?.document1?.id)}
+                                                                onClick={() => handleDownloadPDF('doc1', row?.document1?.id, fileNameDoc1)}
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -752,19 +762,25 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                     {columnVisibility?.status_document_1 && (
                                         // status ของเอกสารจะแสดงแค่ Accepted (id 3), Rejected (id 4), Acknowledge (id 5) เท่านั้น
                                         <td
-                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] `}
+                                            className={`px-2 py-1 text-[#464255] text-center min-w-[160px] justify-items-center`}
                                             style={renderSectionBorder('status_document_1', 'section2', 'document_1')}
                                         >
                                             {
                                                 row?.document1 &&
                                                 ((isShipper && row?.document1?.event_doc_status_id === 1) || row?.document1?.event_doc_status_id === 3 || row?.document1?.event_doc_status_id === 4 || row?.document1?.event_doc_status_id === 5) ? (
-                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document1?.event_doc_status?.color }}>
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document1?.event_doc_status?.color }}>
                                                         {row?.document1?.event_doc_status?.name ?? ''}
                                                     </div>
                                                 )
                                                 :
+                                                (isShipper && row?.document1?.event_doc_status_id === 2) ? (
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: '#D0E5FD' }}>
+                                                        Waiting For Reponse
+                                                    </div>
+                                                )
+                                                :
                                                 ((!isShipper && row?.document1?.event_doc_status_id === 1) &&
-                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document1?.event_doc_status?.color }}>
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document1?.event_doc_status?.color }}>
                                                         {(row?.document1?.group?.name && row?.document1?.group?.name?.length < 5) ? `${row?.document1?.group?.name} ` : ''}{row?.document1?.event_doc_status?.name ?? ''}
                                                     </div>
                                                 )
@@ -795,6 +811,14 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                                 const shouldShowViewButton = eventStatus === 2 || (isShipper && canShipperView);
                                                 const shouldShowEditButton = (isShipper && !canShipperView) || (isTSO && hasDocument2);
 
+                                                let fileName = '';
+                                                if(row?.document2?.document_code){
+                                                    fileName = `${row?.event_nember?.replace('OSG', 'OSG2') || ''}-${row?.document2?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document2?.group?.name || ''}`
+                                                }
+                                                else{
+                                                    fileName = row?.event_nember?.replace('OSG', 'OSG2') || ''
+                                                }
+
                                                 const commonButtons = (
                                                     <>
                                                         <Tooltip
@@ -811,7 +835,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                                             <button type="button" className={class_btn_} disabled={false}
                                                                 // onClick={() => handleDownloadPDF('doc2', row?.document2?.[0]?.id)}
                                                                 // onClick={() => handleDownloadPDF('doc2', row?.document2TSOID)}
-                                                                onClick={() => handleDownloadPDF('doc2', !isShipper ? row?.document2TSOID : row?.document2?.id)}
+                                                                onClick={() => handleDownloadPDF('doc2', !isShipper ? row?.document2TSOID : row?.document2?.id, fileName)}
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -916,24 +940,34 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                     {columnVisibility?.status_document_2 && (
                                         // status ของเอกสารจะแสดงแค่ Accepted (id 3), Rejected (id 4), Acknowledge (id 5) เท่านั้น
                                         <td
-                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] `}
+                                            className={`px-2 py-1 text-[#464255] text-center min-w-[160px] justify-items-center`}
                                             style={renderSectionBorder('status_document_2', 'section2', 'document_2')}
                                         >
-                                            {
-                                                row?.document2 && row?.document2?.event_doc_status_id !== 1 &&
-                                                (row?.document2?.event_doc_status_id === 3 || row?.document2?.event_doc_status_id === 4 || row?.document2?.event_doc_status_id === 5) && (
-                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document2?.event_doc_status?.color }}>
+                                            {(() => {
+                                                
+                                                if(row?.document2){
+                                                    const docStatus = row?.document2?.event_doc_status_id;
+                                                    const canShipperView = [3, 4, 5].includes(docStatus); // Accepted / Rejected / Cancelled 
+                                                    if(canShipperView){
+                                                        return <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document2?.event_doc_status?.color }}>
                                                         {row?.document2?.event_doc_status?.name ?? ''}
                                                     </div>
-                                                )
-                                            }
+                                                    }
+                                                    else if(isShipper && docStatus === 2){
+                                                        return  <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: '#D0E5FD' }}>
+                                                                    Waiting For Reponse
+                                                                </div>
+                                                    }
+                                                }
+                                                return <></>
+                                            })()}
                                         </td>
                                     )}
     
                                     {/* UNDER DOC 2 SHIPPER (ของ TSO) */}
                                     {columnVisibility?.shipper_document_2 && (
                                         <td
-                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] `}
+                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] justify-items-center`}
                                             style={renderSectionBorder('shipper_document_2', 'section2', 'document_2')}
                                         >
                                             
@@ -967,14 +1001,76 @@ const TableOffspecGas: React.FC<TableProps> = ({
 
                                             {(() => {
                                                 const res_ = () => {
-                                                        const isTSO = !isShipper;
                                                         const eventStatus = row?.event_status_id; // stat ของ main row (open, close)
                                                         const docStatus = row?.document3?.event_doc_status_id;
+                                                        const hasDocument2 = Array.isArray(row?.document2) ? row.document2.length > 0 : !!row?.document2;
                                                         const hasDocument3 = Array.isArray(row?.document3) ? row.document3.length > 0 : !!row?.document3;
+                                                        const mainDoc = row?.event_document.find((f:any) => f?.event_doc_master_id === 3 && !f?.ref_document)
+                                                        const isTsoSubmit = (mainDoc?.event_document_action || []).some((f:any) => f?.event_doc_status_id === 2 && (f?.user_type_id == 1 || f?.user_type_id == 2))
+                                                        const isShipperSubmit = (mainDoc?.event_document_action || []).some((f:any) => f?.event_doc_status_id === 2 && (f?.user_type_id == 3 || f?.user_type_id == 4))
+                                                        const isTsoAcknowledge = (mainDoc?.event_document_action || []).some((f:any) => f?.event_doc_status_id === 5 && (f?.user_type_id == 1 || f?.user_type_id == 2))
+                                                        const isShipperAcknowledge = (mainDoc?.event_document_action || []).some((f:any) => f?.event_doc_status_id === 5 && (f?.user_type_id == 3 || f?.user_type_id == 4))
                                                         const canShipperView = [3, 4, 5].includes(docStatus); // Accepted / Rejected / Cancelled 
+                                                        const canShipperAcknowledge = isTsoSubmit && isShipperSubmit && !isShipperAcknowledge
     
-                                                        const shouldShowViewButton = eventStatus === 2 || (isShipper && canShipperView);
-                                                        const shouldShowEditButton = (isShipper && !canShipperView) || (isTSO && hasDocument3);
+                                                        let shouldShowViewButton = false;
+                                                        let shouldShowEditButton = false;
+                                                        // event ปิดแล้ว (status 2) ให้ดูได้อย่างเดียว
+                                                        if(eventStatus === 2){
+                                                            shouldShowViewButton = true
+                                                        }
+                                                        else{
+                                                            if(isShipper){
+                                                                // Shipper ดูได้เมื่อ doc 3 เป็น Accepted(3) / Rejected(4) / Acknowledge(5)
+                                                                if(canShipperView){
+                                                                    shouldShowViewButton = true
+                                                                }
+                                                                // หรือ doc 3 ยังเป็น Draft(1) และเข้าเงื่อนไขใดเงื่อนไขหนึ่งด้านล่าง
+                                                                if(docStatus == 1){
+                                                                    // เอกสารหลักถูก Acknowledge(5) แล้ว
+                                                                    if(mainDoc?.event_doc_status_id == 5){
+                                                                        shouldShowViewButton = true
+                                                                    }
+
+                                                                    // เอกสารหลักถูก Submit(2) แล้ว และยังไม่ถึงรอบที่ Shipper ต้อง Acknowledge
+                                                                    if(mainDoc?.event_doc_status_id == 2 && !canShipperAcknowledge){
+                                                                        shouldShowViewButton = true
+                                                                    }
+                                                                }
+                                                                
+                                                                // แก้ไขได้ถ้ายังไม่เข้าเงื่อนไขดูอย่างเดียว
+                                                                // หรือถึงรอบที่ Shipper ต้อง Acknowledge (ทั้ง TSO และ Shipper submit แล้ว แต่ Shipper ยังไม่ acknowledge)
+                                                                if(!canShipperView || canShipperAcknowledge){
+                                                                    shouldShowEditButton = true
+                                                                }
+                                                            }
+                                                            else{
+                                                                // TSO ดูได้อย่างเดียวเมื่อยังไม่มีสถานะ doc 3, Shipper submit แล้ว, TSO acknowledge แล้ว และยังไม่มี doc 2
+                                                                if(!docStatus && isShipperSubmit && isTsoAcknowledge && !hasDocument2){
+                                                                    shouldShowViewButton = true
+                                                                }
+                                                                // หรือ doc 3 เป็น Draft(1) และเอกสารหลัก (ไม่มี ref) ถูก Submit(2) แล้ว
+                                                                if(docStatus == 1 &&
+                                                                    (row?.event_document || []).some((eventDocument: any) => 
+                                                                        eventDocument.event_doc_master_id == 3 && !eventDocument.ref_document && eventDocument.event_doc_status_id == 2
+                                                                    )
+                                                                ){
+                                                                    shouldShowViewButton = true
+                                                                }
+                                                                // TSO แก้ไขได้เมื่อมี doc 3 แล้ว
+                                                                if(hasDocument3){
+                                                                    shouldShowEditButton = true
+                                                                }
+                                                            }
+                                                        }
+
+                                                        let fileName = '';
+                                                        if(row?.document2?.document_code){
+                                                            fileName = `${row?.event_nember?.replace('OSG', 'OSG3') || ''}-${row?.document2?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document2?.group?.name || ''}`
+                                                        }
+                                                        else{
+                                                            fileName = row?.event_nember?.replace('OSG', 'OSG3') || ''
+                                                        }
     
                                                         const commonButtons = (
                                                             <>
@@ -993,7 +1089,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                                                         // onClick={() => downloadFile(row?.id)}
                                                                         // onClick={() => handleDownloadPDF('doc3', row?.document3?.[0]?.id)}
                                                                         // onClick={() => handleDownloadPDF('doc3', row?.document3TSOID)}
-                                                                        onClick={() => handleDownloadPDF('doc3', !isShipper ? row?.document3TSOID : row?.document3?.id)}
+                                                                        onClick={() => handleDownloadPDF('doc3', !isShipper ? row?.document3TSOID : row?.document3?.id, fileName)}
                                                                     >
                                                                         <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                                     </button>
@@ -1061,6 +1157,7 @@ const TableOffspecGas: React.FC<TableProps> = ({
     
                                                         if (shouldShowEditButton) {
                                                             const shipeye =
+                                                                canShipperAcknowledge ? false :
                                                                 (
                                                                     !!row?.document3 &&
                                                                     isShipper &&
@@ -1118,18 +1215,33 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                     {/* UNDER DOC 3 STATUS (ของ SHIPPER) */}
                                     {columnVisibility?.status_document_3 && (
                                         <td
-                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] `}
+                                            className={`px-2 py-1 text-[#464255] text-center min-w-[160px] justify-items-center`}
                                             style={renderSectionBorder('status_document_3', 'section2', 'document_3')}
                                         >
                                             {
-                                                  
-                                                row?.document3 && (row?.document3?.event_doc_status_id === 1 && (row?.document3?.create_by_account?.account_manage?.[0]?.user_type_id === 3 || row?.document3?.create_by_account?.account_manage?.[0]?.user_type_id === 4)) ? (
-                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document3?.event_doc_status?.color }}>
+                                                row?.document3?.event_doc_status_id == 1 && (row?.event_document || []).some((eventDocument: any) => 
+                                                    eventDocument.event_doc_master_id == 3 && !eventDocument.ref_document && eventDocument.event_doc_status_id == 2
+                                                ) ?
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: '#D0E5FD' }}>
+                                                        Waiting For Reponse
+                                                    </div>
+                                                :
+                                                row?.document3 && (row?.event_document || []).find((item: any) => item.event_doc_master_id == 3 && !item.ref_document).event_doc_status_id != 5 && (row?.document3?.event_doc_status_id === 1 && (row?.document3?.create_by_account?.account_manage?.[0]?.user_type_id === 3 || row?.document3?.create_by_account?.account_manage?.[0]?.user_type_id === 4)) ? (
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document3?.event_doc_status?.color }}>
                                                         {row?.document3?.event_doc_status?.name ?? ''}
                                                     </div>
                                                 ) :
-                                                row?.document3 && (row?.document3?.event_doc_status_id === 3 || row?.document3?.event_doc_status_id === 4 || row?.document3?.event_doc_status_id === 5) && (
-                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document3?.event_doc_status?.color }}>
+                                                row?.document3 && (
+                                                    row?.document3?.event_doc_status_id === 3 ||
+                                                    row?.document3?.event_doc_status_id === 4 ||
+                                                    row?.document3?.event_doc_status_id === 5 ||
+                                                    (row?.document3?.event_doc_status_id === 1 && (
+                                                            (row?.document3?.ref_document_data?.user_type_id ?? row?.document3?.user_type_id) == 1 ||
+                                                            (row?.document3?.ref_document_data?.user_type_id ?? row?.document3?.user_type_id )== 2
+                                                        )
+                                                    )
+                                                ) && (
+                                                    <div className="flex w-[160px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document3?.event_doc_status?.color }}>
                                                         {row?.document3?.event_doc_status?.name ?? ''}
                                                     </div>
                                                 )
@@ -1140,20 +1252,41 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                     {/* UNDER DOC 3 SHIPPER (ของ TSO) */}
                                     {columnVisibility?.shipper_document_3 && (
                                         <td
-                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] `}
+                                            className={`px-2 py-1 text-[#464255] text-center min-w-[120px] justify-items-center`}
                                             style={renderSectionBorder('shipper_document_3', 'section2', 'document_3')}
                                         >
 
                                             {(() => {
                                                 if (row?.document3?.length > 0) {
-
+                                                    const document3 = row?.document3?.find((item: any) => !item?.ref_document);
                                                     // กรณีที่ Shipper เป็นคนสร้าง มันจะยังไม่สามารถนับ acknowledge ได้ https://app.clickup.com/t/86eucvmzk
-                                                    if (row?.document3?.[row?.document3?.length - 1]?.event_doc_status_id !== 1) {
+                                                    if (document3?.event_doc_status_id !== 1) {
                                                         // count จำนวนที่ shipper accept หรือ reject
-                                                        const count_document_2_shipper_edited = row?.document3?.filter((item: any) => [5].includes(item?.event_doc_status_id)) // 3 = Accepted / 4= Rejected  / 5=Acknowledge
+                                                        const doc3List = Array.isArray(row?.document3) ? (row?.document3 || []) : [];
+                                                        // นับจำนวนเอกสารต่อ group_id เพื่อหา shipper ที่มีเอกสารซ้ำในกลุ่มเดียวกัน
+                                                        const groupIdCount = doc3List.reduce((count: Record<string, number>, item: any) => {
+                                                            const groupId = item?.group_id
+                                                            if (groupId == null || groupId === '') return count
+                                                            count[groupId] = (count[groupId] || 0) + 1
+                                                            return count
+                                                        }, {})
+                                                        // กลุ่มที่ซ้ำให้เหลือเฉพาะฉบับที่อ้างอิงเอกสารคุณภาพ 2
+                                                        // กลุ่มที่ไม่ซ้ำ หรือไม่มี group_id ให้เก็บไว้ทั้งหมด
+                                                        const removeDuplicateGroup = doc3List.filter((item: any) => {
+                                                            const groupId = item?.group_id
+                                                            const isDuplicateGroup = groupId != null && groupId !== '' && groupIdCount[groupId] > 1
+                                                            if (!isDuplicateGroup) return true
+                                                            return item?.doc3_input_shipper_doc_quality == 2
+                                                        })
+                                                        // ตัวเศษ: เอกสารตอบกลับ (มี ref_document) ที่สถานะ Acknowledge(5)
+                                                        const acknowledgedDocs = removeDuplicateGroup.filter((item: any) => item?.ref_document && item?.event_doc_status_id == 5);
+                                                        // ตัวส่วน: จำนวน shipper ที่ไม่ซ้ำ จากเอกสารที่มี group_id และ ref_document
+                                                        const shipperCount = new Set((row?.document3 ?? []).filter((item: any) => item?.group_id && item?.ref_document).map((item: any) => item?.group_id)).size
+                                                        return `${acknowledgedDocs.length}/${shipperCount}`
+                                                        // const count_document_2_shipper_edited = row?.document3?.filter((item: any) => [5].includes(item?.event_doc_status_id)) // 3 = Accepted / 4= Rejected  / 5=Acknowledge
                                                         
-                                                        const isShipperCreateDoc3 = row?.document3?.find((item: any) => !item?.ref_document && item?.user_type_id != 1 && item?.user_type_id != 2 && item?.event_doc_status_id != 1);
-                                                        return `${(row?.document3?.length > 1 ? row?.document3?.length - 1 : 0) === 0 ? 0 : isShipperCreateDoc3 ? count_document_2_shipper_edited?.filter((item: any) => item?.group_id != isShipperCreateDoc3?.group_id)?.length : count_document_2_shipper_edited?.length || 0}/${row?.document3?.length > 1 ? row?.document3?.length - 1 : 0}`
+                                                        // const isShipperCreateDoc3 = row?.document3?.find((item: any) => !item?.ref_document && item?.user_type_id != 1 && item?.user_type_id != 2 && item?.event_doc_status_id != 1);
+                                                        // return `${(row?.document3?.length > 1 ? row?.document3?.length - 1 : 0) === 0 ? 0 : isShipperCreateDoc3 ? count_document_2_shipper_edited?.filter((item: any) => item?.group_id != isShipperCreateDoc3?.group_id)?.length : count_document_2_shipper_edited?.length || 0}/${shipperCount}`
                                                     }else if(row?.document3?.[row?.document3?.length - 1]?.user_type_id === userDT?.account_manage?.[0]?.user_type_id || isShowDoc3Action(row)){
                                                         
                                                         return (
@@ -1161,6 +1294,16 @@ const TableOffspecGas: React.FC<TableProps> = ({
                                                                 {row?.document3?.[row?.document3?.length - 1]?.event_doc_status?.name ?? ''}
                                                             </div>
                                                         )
+                                                    }
+                                                    else{
+                                                        const isShipperDraftDoc3 = row?.document3?.find((item: any) => !item?.ref_document && item?.user_type_id != 1 && item?.user_type_id != 2 && item?.event_doc_status_id == 1);
+                                                        if(isShipperDraftDoc3){
+                                                            return (
+                                                                <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: row?.document3?.[row?.document3?.length - 1]?.event_doc_status?.color }}>
+                                                                    {row?.document3?.[row?.document3?.length - 1]?.event_doc_status?.name ?? ''}
+                                                                </div>
+                                                            )
+                                                        }
                                                     }
                                                 }
 

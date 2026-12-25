@@ -20,6 +20,11 @@ import buddhistEra from "dayjs/plugin/buddhistEra";
 
 import isBetween from "dayjs/plugin/isBetween";
 import { postService } from "@/utils/postService";
+import axios from "axios";
+import getCookieValue from "@/utils/getCookieValue";
+import { decryptData } from "@/utils/encryptionData";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 dayjs.extend(isBetween);
 dayjs.extend(utc);
@@ -28,7 +33,65 @@ dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrAfter);
 dayjs.extend(buddhistEra);
 
-const PDFMiddleCustom = ({ docDefinition }: any) => {
+const PreviewPdfFrame = ({ docType, data, shipperId }: any) => {
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [errorText, setErrorText] = useState("");
+  const requestKey = JSON.stringify({ docType, data, shipperId });
+
+  useEffect(() => {
+    let url: string | null = null;
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        setPdfUrl(null);
+        setErrorText("");
+        const token = getCookieValue("v4r2d9z5m3h0c1p0x7l");
+        let tokenFromStorage: any = localStorage?.getItem("v4r2d9z5m3h0c1p0x7l");
+        tokenFromStorage = tokenFromStorage ? decryptData(tokenFromStorage) : null;
+        const authToken = tokenFromStorage || token;
+        const response = await axios.post(
+          `${API_URL}/master/event/pdf-preview`,
+          { docType, data, shipperId },
+          {
+            headers: {
+              Authorization: authToken ? `Bearer ${`${authToken}`.replace(/^"|"$/g, "")}` : undefined,
+            },
+            responseType: "blob",
+            timeout: 600000,
+          }
+        );
+        if (cancelled) return;
+        url = URL.createObjectURL(response.data);
+        setPdfUrl(url);
+      } catch (error) {
+        if (!cancelled) setErrorText("สร้างตัวอย่าง PDF ไม่สำเร็จ");
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [requestKey]);
+
+  return (
+    <div className="w-full mb-5">
+      {!pdfUrl ? (
+        <div>{errorText || "กำลังสร้าง PDF..."}</div>
+      ) : (
+        <iframe
+          src={`${pdfUrl}#zoom=page-width&navpanes=0&toolbar=1`}
+          className="w-full h-[550px] border"
+          title="pdf-preview"
+        />
+      )}
+    </div>
+  );
+};
+
+export const PDFMiddleCustom = ({ docDefinition }: any) => {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,11 +131,11 @@ const UiRedderPDF = ({ pdfUrlArr }:any ) => {
    return (
     <>
     {
-      <div className="flex">
+      <div className="no-scrollbar scrollbar-hide flex w-full max-w-full overflow-x-auto">
         {
           (pdfUrlArr || [])?.map((e:any, ix:number) => {
           return (
-              <div onClick={()=> settab_(ix)} key={ix} className={`${ix === tab_ ? " bg-gray-200" : ""} ${ix === 0 ? " rounded-tl-md" : ""} ${ix === (pdfUrlArr?.length - 1) ? " rounded-tr-md" : ""} border px-3 py-1`}>{e?.shipperName}</div>
+              <div onClick={()=> settab_(ix)} key={ix} className={`shrink-0 whitespace-nowrap ${ix === tab_ ? " bg-gray-200" : ""} ${ix === 0 ? " rounded-tl-md" : ""} ${ix === (pdfUrlArr?.length - 1) ? " rounded-tr-md" : ""} border px-3 py-1`}>{e?.shipperName}</div>
             )
           })
       }
@@ -80,9 +143,11 @@ const UiRedderPDF = ({ pdfUrlArr }:any ) => {
     }
       
       {
-        <div>
-          {(pdfUrlArr || [])?.[tab_]?.pdfUrl}
-        </div>
+        (pdfUrlArr || []).map((e: any, ix: number) => (
+          <div key={e?.shipperId ?? ix} className={ix === tab_ ? "block" : "hidden"}>
+            {e?.pdfUrl}
+          </div>
+        ))
       }
       
     </>
@@ -354,7 +419,7 @@ export function PdfDoc1({ data }: any) {
                 {
                   stack: [
                     {
-                      text: "ส่วนของผู้ใช้บริการ",
+                      text: "ส่วนของผู้ให้บริการ",
                       bold: true,
                       decoration: "underline",
                       margin: [0, 0, 0, 5],
@@ -531,12 +596,15 @@ export function PdfDoc1({ data }: any) {
     return docDefinition;
   }, [data]);
 
+    void docDefinition;
+
     return <UiRedderPDF pdfUrlArr={[
     {
       ix: 0,
       shipperId: data?.dataOpenDocument?.group?.id || null,
       shipperName: data?.dataOpenDocument?.group?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={docDefinition} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={docDefinition} />
+      pdfUrl: <PreviewPdfFrame docType="1" data={data} shipperId={data?.dataOpenDocument?.group?.id || null} />
     },
   ]} />;
 }
@@ -551,13 +619,14 @@ export function PdfDoc2({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc2Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc2Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="2" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc2Used = ({ shipper, data }: any) => {
+export const PdfDoc2Used = ({ shipper, data }: any) => {
     const group: any = null;
     const groupId: any = null;
     const logoImage = `data:image/png;base64,${logoPtt}`;
@@ -1065,22 +1134,62 @@ const PdfDoc2Used = ({ shipper, data }: any) => {
 }
 
 // DOC.3 done
-export function PdfDoc3({ data }: any) {
+export function PdfDoc3({ data, shipperRefDoc1 }: any) {
 
-  const shipperIdArr = data?.data?.[0]?.item?.shipper || []
+  const shipperIdArr = [...(data?.data?.[0]?.item?.shipper || [])]
+
+  if(shipperRefDoc1) {
+    shipperIdArr.splice(0, 0, shipperRefDoc1)
+  }
 
   return <UiRedderPDF pdfUrlArr={shipperIdArr.map((e:any, ix:number) => {
+    let dataTemp = undefined
+    if((shipperRefDoc1 && ix == 0)){
+      if(Array.isArray(data.data)){
+        const originalData = data.data[0]
+        const newList = [...data.data]
+        newList.splice(0, 1, {
+          ...originalData,
+          item: {
+            ...originalData.item,
+            event_doc_status_id: 5
+          }
+        })
+        dataTemp = {
+          ...data,
+          data: newList
+        }
+      }
+      else{
+        dataTemp = {
+          ...data,
+          data: {
+            ...data.data,
+            item: {
+              ...data.data.item,
+              event_doc_status_id: 5
+            }
+          }
+        }
+      }
+    }
+
+    if(!dataTemp){
+      dataTemp = data
+    }
+
     return   {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc3Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc3Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="3" data={dataTemp} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc3Used = ({ shipper, data }: any) => {
+export const PdfDoc3Used = ({ shipper, data }: any) => {
     const group: any = null;
     const groupId: any = null;
     const logoImage = `data:image/png;base64,${logoPtt}`;
@@ -1611,7 +1720,7 @@ const PdfDoc3Used = ({ shipper, data }: any) => {
 
 // DOC.3.9 done
 export function PdfDoc309({ data }: any) {
-
+  console.log('data : ', data);
   const shipperIdArr = data?.data?.[0]?.item?.shipper || []
 
   return <UiRedderPDF pdfUrlArr={shipperIdArr.map((e:any, ix:number) => {
@@ -1619,13 +1728,14 @@ export function PdfDoc309({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc309Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc309Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="39" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc309Used = ({ shipper, data }: any) => {
+export const PdfDoc309Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -1718,22 +1828,45 @@ const PdfDoc309Used = ({ shipper, data }: any) => {
             alignment: 'center',
             margin: [0, 0, 0, 10]
           },
-
           {
-            text: 'เอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง 1',
+            text: [
+              {
+                text: 'เอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง 1 ',
+                color: 'black'
+              },
+              {
+                text: '(เอกสารด่วน)',
+                color: 'red'
+              }
+            ],
             alignment: 'center',
             fontSize: 18,
             bold: true,
             margin: [0, 0, 0, 5]
           },
           {
-            text: '(เอกสารด่วน)',
+            text: 'เอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง',
             alignment: 'center',
             fontSize: 18,
             bold: true,
-            margin: [0, 0, 0, 5],
-            color: 'red' // หรือใช้โค้ด HEX เช่น '#'
+            margin: [0, 0, 0, 5]
           },
+
+          // {
+          //   text: 'เอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง 1',
+          //   alignment: 'center',
+          //   fontSize: 18,
+          //   bold: true,
+          //   margin: [0, 0, 0, 5]
+          // },
+          // {
+          //   text: '(เอกสารด่วน)',
+          //   alignment: 'center',
+          //   fontSize: 18,
+          //   bold: true,
+          //   margin: [0, 0, 0, 5],
+          //   color: 'red' // หรือใช้โค้ด HEX เช่น '#'
+          // },
 
           {
             columns: [
@@ -1931,7 +2064,7 @@ const PdfDoc309Used = ({ shipper, data }: any) => {
                       {
                         text: 'ส่วนของผู้ให้บริการ',
                         bold: true,
-                        decoration: 'underline',
+                        // decoration: 'underline',
                         margin: [0, 0, 0, 5]
                       },
                       {
@@ -2028,8 +2161,8 @@ const PdfDoc309Used = ({ shipper, data }: any) => {
                             // text: `${input_note}`,
                             text: [
                               {
-                                text: input_note ? input_note : '____________',
-                                decoration: input_note && 'underline',
+                                text: input_note ? " " + input_note : '____________',
+                                // decoration: input_note && 'underline',
                                 fontSize: 10
                               }
                             ]
@@ -2062,7 +2195,7 @@ const PdfDoc309Used = ({ shipper, data }: any) => {
                       {
                         text: 'ส่วนของผู้ใช้บริการ / คู่สัญญาของผู้ใช้บริการ',
                         bold: true,
-                        decoration: 'underline',
+                        // decoration: 'underline',
                         margin: [0, 0, 0, 5]
                       },
                       {
@@ -2207,13 +2340,14 @@ export function PdfDoc5({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc5Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc5Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="5" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc5Used = ({ shipper, data }: any) => {
+export const PdfDoc5Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -2222,7 +2356,7 @@ const PdfDoc5Used = ({ shipper, data }: any) => {
     const logoUsed = `data:image/png;base64,${used}`;
     const logoNotUsed = `data:image/png;base64,${notUsed}`;
     const shipperNameArr = shipper?.name || "";
-    const document_code_doc5 = `${data?.dataOpenDocument?.event_runnumber_emer?.event_nember || "……"}/${data?.dataOpenDocument?.document_code || "……"}-${shipperNameArr || "……"}`;
+    const document_code_doc5 = `${data?.dataOpenDocument?.event_runnumber_emer?.event_nember || "……"}-${data?.dataOpenDocument?.document_code || "……"}-${shipperNameArr || "……"}`;
     const rdoc1Find: any = {
       ...data?.data?.[0]?.item
     };
@@ -2688,13 +2822,14 @@ export function PdfDoc6({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc6Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc6Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="6" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc6Used = ({ shipper, data }: any) => {
+export const PdfDoc6Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -3185,6 +3320,26 @@ const PdfDoc6Used = ({ shipper, data }: any) => {
 // }
 
 export function PdfDoc8({ data }: any) {
+  const shipperIdArr = Array.from(
+    new Set((data?.data?.[0]?.item?.shipperArr || []).flatMap((row: any) => row?.shipper))
+  );
+
+  return (
+    <UiRedderPDF
+      pdfUrlArr={shipperIdArr.map((shipperId: any, ix: number) => {
+        const shipper = (data?.shipperData || []).find((row: any) => row?.id === shipperId) || null;
+        return {
+          ix,
+          shipperId: shipper?.id || shipperId || null,
+          shipperName: shipper?.name || null,
+          pdfUrl: <PreviewPdfFrame docType="8" data={data} shipperId={shipper?.id || shipperId} />,
+        };
+      })}
+    />
+  );
+}
+
+export function PdfDoc8Old({ data }: any) {
   const [pdfUrlArr, setPdfUrlArr] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -3249,7 +3404,7 @@ export function PdfDoc8({ data }: any) {
   return <UiRedderPDF pdfUrlArr={pdfUrlArr} />;
 }
 
-const PdfDoc8Used = ({ shipper, data }: any) => {
+export const PdfDoc8Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -3701,13 +3856,14 @@ export function PdfDoc4({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc4Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc4Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="41" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc4Used = ({ shipper, data }: any) => {
+export const PdfDoc4Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -4020,7 +4176,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                           {
                             text: 'ส่วนของผู้ให้บริการ',
                             bold: true,
-                            decoration: 'underline',
+                            // decoration: 'underline',
                             margin: [0, 0, 0, 5]
                           }
                         ],
@@ -4091,7 +4247,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                           {
                             text: `คาดว่าจะแก้ไขปัญหาแล้วเสร็จในวันที่/เวลา: `,
                             bold: true,
-                            decoration: 'underline'
+                            // decoration: 'underline'
                           },
                           {
                             text: (input_expected_day_time && `${input_expected_day_time}`) || '________',
@@ -4122,7 +4278,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                             text: 'การสั่งการ: - ',
                             width: 'auto',
                             bold: true,
-                            decoration: 'underline'
+                            // decoration: 'underline'
                           },
                           {
                             image: input_order_ir_id === 1 ? logoUsed : logoNotUsed,
@@ -4152,7 +4308,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                           },
                           {
                             width: 'auto',
-                            text: 'จุดส่งเข้า/'
+                            text: 'จุดส่งเข้า /'
                           },
                           {
                             image: input_order_io_id === 4 ? logoUsed : logoNotUsed,
@@ -4200,7 +4356,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                             width: 'auto',
                             text: `ปริมาณ: `,
                             bold: true,
-                            decoration: 'underline'
+                            // decoration: 'underline'
                           },
                           {
                             width: 'auto',
@@ -4236,7 +4392,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                             width: 'auto',
                             text: `เพิ่มเติม: `,
                             bold: true,
-                            decoration: 'underline'
+                            // decoration: 'underline'
                           },
                           {
                             width: 'auto',
@@ -4255,7 +4411,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                             width: 'auto',
                             text: `หมายเหตุ:`,
                             bold: true,
-                            decoration: 'underline'
+                            // decoration: 'underline'
                           },
                           {
                             width: 'auto',
@@ -4292,7 +4448,7 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
                           {
                             text: 'ส่วนของผู้ใช้บริการ / คู่สัญญา',
                             bold: true,
-                            decoration: 'underline',
+                            // decoration: 'underline',
                             margin: [0, 0, 0, 5]
                           }
                         ],
@@ -4479,9 +4635,11 @@ const PdfDoc4Used = ({ shipper, data }: any) => {
 
 }
 
-// DOC.7 wait
+// DOC.7
 export function PdfDoc7({ data }: any) {
-  console.log('data : ', data);
+  // console.log('7 data : ', data);
+  // event_doc_ofo_gas_tranmiss_id
+  // event_doc_ofo_gas_tranmiss_other
   const shipperIdArr = Array.from(new Set((data?.data?.[0]?.item?.gas_shipper || [])?.flatMap((fm:any) => fm?.shipper) || []))
 
   return <UiRedderPDF pdfUrlArr={shipperIdArr.map((e:any, ix:number) => {
@@ -4489,13 +4647,14 @@ export function PdfDoc7({ data }: any) {
       ix: ix,
       shipperId: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || null,
       shipperName: (data?.shipperData || [])?.find((f:any) => f?.id === e)?.name || null,
-      pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc7Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      // pdfUrl: <PDFMiddleCustom docDefinition={PdfDoc7Used({shipper: (data?.shipperData || [])?.find((f:any) => f?.id === e) || null, data})} />
+      pdfUrl: <PreviewPdfFrame docType="7" data={data} shipperId={(data?.shipperData || [])?.find((f:any) => f?.id === e)?.id || e} />
     }
   })} />;
  
 }
 
-const PdfDoc7Used = ({ shipper, data }: any) => {
+export const PdfDoc7Used = ({ shipper, data }: any) => {
     // "……"
     // "……………………………………………………"
     const group: any = null;
@@ -4542,15 +4701,13 @@ const PdfDoc7Used = ({ shipper, data }: any) => {
 
       const fromDate = dayjs(rdoc1Find?.create_date).locale('th')
 
-      const event_nember = rdoc1Find?.event_runnumber_ofo?.event_nember
       const event_doc_status = rdoc1Find?.event_doc_status?.id // 3 accept, 4 reject, 5 Acknowledge
       
       const event_runnumber = dayjs(rdoc1Find?.event_date).locale('th')
-      const event_doc_ofo_type_id = rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_type_id //` น. จึงขอแจ้งสิ้นสุดคำสั่งเพิ่ม/ลดปริมาณก๊าซ (${rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_type_id === 1 ? 'Operation Flow Order' : 'Instructed Flow Order'}) ในเอกสารดังกล่าว และให้ผู้ใช้บริการรับ-ส่งก๊าซได้ตามปกติ`
-      // text: `คําส่ังเพิ่ม/ลดปริมาณก๊าซ (${rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_type_id === 1 ? 'Operation Flow Order' : 'Instructed Flow Order'})`,
+      const event_doc_ofo_type_id = rdoc1Find?.event_doc_ofo_type_id //` น. จึงขอแจ้งสิ้นสุดคำสั่งเพิ่ม/ลดปริมาณก๊าซ (${rdoc1Find?.event_doc_ofo_type_id === 1 ? 'Operation Flow Order' : 'Instructed Flow Order'}) ในเอกสารดังกล่าว และให้ผู้ใช้บริการรับ-ส่งก๊าซได้ตามปกติ`
 
-      const event_doc_ofo_gas_tranmiss_other = rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_gas_tranmiss_other || '___________'
-      const event_doc_ofo_gas_tranmiss_id = rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_gas_tranmiss_id // image: rdoc1Find?.event_runnumber_ofo?.event_doc_ofo_gas_tranmiss_id === 1 ? logoUsed : logoNotUsed,
+      const event_doc_ofo_gas_tranmiss_other = rdoc1Find?.event_doc_ofo_gas_tranmiss_other || '___________'
+      const event_doc_ofo_gas_tranmiss_id = rdoc1Find?.event_doc_ofo_gas_tranmiss_id // image: rdoc1Find?.event_doc_ofo_gas_tranmiss_id === 1 ? logoUsed : logoNotUsed,
 
       const doc_7_input_ref_1_id = rdoc1Find?.doc_7_input_ref_1_id // image: rdoc1Find?.doc_7_input_ref_1_id === 1 ? logocheckBoxCheck : logocheckBox,
       const doc_7_input_ref_2_id = rdoc1Find?.doc_7_input_ref_2_id // image: rdoc1Find?.doc_7_input_ref_2_id === 2 ? logocheckBoxCheck : logocheckBox,

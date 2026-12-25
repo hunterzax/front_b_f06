@@ -276,8 +276,13 @@ const ModalAction: React.FC<FormExampleProps> = ({
                     file
                 );
 
-            const uploadedUrl =
-                response?.file?.url;
+            let uploadedUrl = null;
+            if(response?.file){
+                uploadedUrl = response.file.url;
+            }
+            else if(Array.isArray(response?.files) && response?.files?.length > 0){
+                uploadedUrl = response.files[0].url;
+            }
 
             if (!uploadedUrl) {
                 throw new Error(

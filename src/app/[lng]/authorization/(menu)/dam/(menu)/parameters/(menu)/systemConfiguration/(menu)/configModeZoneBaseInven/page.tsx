@@ -656,8 +656,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 open={isModalSuccessOpen}
                 handleClose={handleCloseModal}
                 title="Success"
-                // description="Config Mode/Zone Base Inventory has been saved."
-                description={formMode == 'create' ? 'Config Mode/Zone Base Inventory has been added.' : 'Your changes have been saved.'}
+                // description="Config Mode/Zone Base Inventory have been saved."
+                description={formMode == 'create' ? 'Config Mode/Zone Base Inventory have been added.' : 'Your changes have been saved.'}
             />
 
             <ModalHistory

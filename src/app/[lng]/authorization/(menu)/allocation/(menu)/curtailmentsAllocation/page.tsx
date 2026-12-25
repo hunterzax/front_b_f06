@@ -285,7 +285,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     };
 
     // ############# NEW MODAL CREATE/EDIT/VIEW  #############
-    const [modalModalSuccessMsg, setModalSuccessMsg] = useState('Curtailments Allocation has been saved.');
+    const [modalModalSuccessMsg, setModalSuccessMsg] = useState('Curtailments Allocation have been saved.');
 
     // MODAL CREATE OPEN
     const openCreateForm = () => {

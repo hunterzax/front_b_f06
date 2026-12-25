@@ -5,6 +5,7 @@
 
 export type Doc41FormValue  = {
     id?: number | null,
+    documentCode?: number | null,
     defaultShippersRender: any[],
     defaultShippersId: any[],
     fileName?: string | null,

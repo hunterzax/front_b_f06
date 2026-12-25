@@ -51,8 +51,6 @@ interface ClientProps {
   }
 }
 
-
-
 const ClientPage: React.FC<ClientProps> = () => {
   // #region  Check Authen
   const userDT: any = getUserValue()
@@ -132,7 +130,7 @@ const ClientPage: React.FC<ClientProps> = () => {
   const {shipperGroupData} = useFetchMasters()
   const dispatch = useAppDispatch()
   // #region PERMISSION
-  let user_permission: any = typeof window !== 'undefined' ? (localStorage?.getItem('k3a9r2b6m7t0x5w1s8j') || getCookieValue('k3a9r2b6m7t0x5w1s8j')) : null
+  let user_permission: any = typeof window !== 'undefined' ? localStorage?.getItem('k3a9r2b6m7t0x5w1s8j') || getCookieValue('k3a9r2b6m7t0x5w1s8j') : null
   user_permission = user_permission ? decryptData(user_permission) : null
 
   const getPermission = () => {
@@ -198,9 +196,9 @@ const ClientPage: React.FC<ClientProps> = () => {
       url += `&gasDay=${startDate.isValid() ? startDate.format('YYYY-MM-DD') : srchStartDate_}`
     }
     const response: any = await getService(url)
-    console.log('response : ', response);
+    console.log('response : ', response)
     let dataToFilter = response
-    
+
     // ถ้า user เป็น shipper
     if (userDT?.account_manage?.[0]?.user_type_id == 3) {
       dataToFilter = (Array.isArray(dataToFilter) ? dataToFilter : [])?.filter((item: any) => item?.shipper_name == userDT?.account_manage?.[0]?.group?.name)
@@ -209,12 +207,11 @@ const ClientPage: React.FC<ClientProps> = () => {
     switch (tabIndex_) {
       case 0:
         // =========== ALL NEW ===========
-        
 
-        console.log('dataToFilter : ', dataToFilter);
+        console.log('dataToFilter : ', dataToFilter)
         // const merged: any = mergeDaily_AddOuterAndRowsFromWeekly(dataToFilter)
         const merged: any = dataToFilter
-        console.log('merged : ', merged);
+        console.log('merged : ', merged)
 
         const res_is_all_weekly = isAllWeekly(merged) // true ถ้าทุกตัวมี nomination_type.id === 2
         if (res_is_all_weekly) {
@@ -240,7 +237,7 @@ const ClientPage: React.FC<ClientProps> = () => {
 
           dataToFilter = [...(Array.isArray(type_daily) ? type_daily : []), ...(Array.isArray(only_one_shipper_type_weekly) ? only_one_shipper_type_weekly : [])]
         }
-        dataToFilter = addSumPerRow(dataToFilter) 
+        dataToFilter = addSumPerRow(dataToFilter)
         // nominatedValueMMBTUD
 
         const groupedByShipperNameNew = Object.values(
@@ -288,9 +285,15 @@ const ClientPage: React.FC<ClientProps> = () => {
             const dataRowNew_ = (Array.isArray(dataRowNew) ? dataRowNew : [])?.map((dn: any) => {
               if (Array.isArray(dn) && dn.length > 1) {
                 const contractAll_ = dn?.map((newDataRow: any) => newDataRow?.contractAll)?.flat()
+                // const capacityRightMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.capacityRightMMBTUD || 0), 0)
+                // const nominatedValueMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.nominatedValueMMBTUD || 0), 0)
+                // const overusageMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.overusageMMBTUD || 0), 0)
+
+                // https://app.clickup.com/t/9018502823/z920470pke
                 const capacityRightMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.capacityRightMMBTUD || 0), 0)
                 const nominatedValueMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.nominatedValueMMBTUD || 0), 0)
-                const overusageMMBTUD_ = dn?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.overusageMMBTUD || 0), 0)
+                const overusageMMBTUD_ = capacityRightMMBTUD_ > nominatedValueMMBTUD_ ? 0 : (nominatedValueMMBTUD_ - capacityRightMMBTUD_)
+
                 const conceptPointZone_ = Object.values(
                   dn
                     ?.flatMap((item: any) => item?.conceptPointZone ?? [])
@@ -328,7 +331,7 @@ const ClientPage: React.FC<ClientProps> = () => {
                   const {zone, ...nCv} = cv || {}
                   const zone_ = (Array.isArray(zone) ? zone : [])?.map((cvZone: any) => {
                     const {data_temp, ...ncvZone} = cvZone || {}
-                    
+
                     if (cvZone?.nom?.nomination_type_id === 2) {
                       // console.log('- data_temp : ', cvZone?.data_temp?.[3]);
                       // console.log('- data_temp : ', cvZone?.data_temp?.[38]);
@@ -339,18 +342,18 @@ const ClientPage: React.FC<ClientProps> = () => {
 
                       // ค่ารายชั่วโมง key 14-37
                       const valWeeklyHr = !!cvZone?.data_temp?.[38] ? weeklyValue : weeklyValue / 24
-                      
-                      if(cvZone?.data_temp?.[3] === "LMPT1" && cvZone?.data_temp?.[9] === "MMSCFD"){
-                        console.log('srchStartDate_ : ', srchStartDate_);
-                        console.log('numDay_ : ', numDay_);
-                        console.log('cvZone : ', cvZone);
-                        console.log('data_temp : ', data_temp);
-                        console.log('cvZone?.data_temp : ', cvZone?.data_temp?.[3]); 
-                        console.log('weeklyValue : ', weeklyValue); 
-                        console.log('valWeeklyHr : ', valWeeklyHr);
-                        console.log('- - - -');
+
+                      if (cvZone?.data_temp?.[3] === 'LMPT1' && cvZone?.data_temp?.[9] === 'MMSCFD') {
+                        console.log('srchStartDate_ : ', srchStartDate_)
+                        console.log('numDay_ : ', numDay_)
+                        console.log('cvZone : ', cvZone)
+                        console.log('data_temp : ', data_temp)
+                        console.log('cvZone?.data_temp : ', cvZone?.data_temp?.[3])
+                        console.log('weeklyValue : ', weeklyValue)
+                        console.log('valWeeklyHr : ', valWeeklyHr)
+                        console.log('- - - -')
                       }
-                      // const valWeeklyHr = weeklyValue 
+                      // const valWeeklyHr = weeklyValue
 
                       const hourlyEntries = Array.from({length: 24}, (_, index) => ({
                         key: index + 14,
@@ -439,11 +442,12 @@ const ClientPage: React.FC<ClientProps> = () => {
                 return dn?.[0]
               }
             })
-            console.log('dataRowNew_ : ', dataRowNew_);
+            // console.log('dataRowNew_ : ', dataRowNew_)
             const capacityRightMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.capacityRightMMBTUD || 0), 0)
             const imbalanceMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.imbalanceMMBTUD || 0), 0)
             const nominatedValueMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.nominatedValueMMBTUD || 0), 0)
-            const overusageMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.overusageMMBTUD || 0), 0)
+            const overusageMMBTUD = dataRowNew_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.overusageMMBTUD || 0), 0)
+            // const overusageMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.overusageMMBTUD || 0), 0)
             const tmpOverUseage = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.tmpOverUseage || 0), 0)
             const tmpSumCapacityRightMMBTUD = e_?.reduce((accumulator: any, currentValue: any) => accumulator + (currentValue?.tmpSumCapacityRightMMBTUD || 0), 0)
             return {
@@ -479,13 +483,13 @@ const ClientPage: React.FC<ClientProps> = () => {
       case 2:
         const filtered_weekly = (Array.isArray(dataToFilter) ? dataToFilter : []).filter((item: any) => item && item?.nomination_type?.id == 2) // weekly
         setDataWeeklyOriginal(filtered_weekly)
-        dataToFilter = Array.isArray(filtered_weekly) && filtered_weekly.length > 0 ? filtered_weekly : (dataWeeklyOriginal || [])
+        dataToFilter = Array.isArray(filtered_weekly) && filtered_weekly.length > 0 ? filtered_weekly : dataWeeklyOriginal || []
 
         break
     }
     const result_2 = (Array.isArray(dataToFilter) ? dataToFilter : []).filter((item: any) => {
       if (!item) return false
-      return (Array.isArray(srchShipper) && srchShipper.length > 0) ? srchShipper.includes(item?.shipper_name) : true
+      return Array.isArray(srchShipper) && srchShipper.length > 0 ? srchShipper.includes(item?.shipper_name) : true
     })
 
     if (Array.isArray(response) && response.length > 0 && tabIndex_ === 2) {
@@ -499,10 +503,10 @@ const ClientPage: React.FC<ClientProps> = () => {
     setData(result_2)
     setFilteredDataTable(result_2)
 
-    console.log('# result_2 : ', result_2);
+    console.log('# result_2 : ', result_2)
 
-  //   const test = tableData?.nominaionPointZone[0]?.zone?.filter((f:any) => f?.data_temp?.[3] === "LMPT1" && f?.data_temp?.[9] === "MMSCFD")
-  // console.log('[LMPT1] test : ', test);
+    //   const test = tableData?.nominaionPointZone[0]?.zone?.filter((f:any) => f?.data_temp?.[3] === "LMPT1" && f?.data_temp?.[9] === "MMSCFD")
+    // console.log('[LMPT1] test : ', test);
 
     setCurrentPage(1)
     setTimeout(() => {
@@ -768,7 +772,7 @@ const ClientPage: React.FC<ClientProps> = () => {
         sortDescFirst: true,
         cell: (info) => {
           const row: any = info?.row?.original
-          return <div className="text-right">{row?.nominatedValueMMBTUD === null || row?.nominatedValueMMBTUD === undefined ? null : (row?.nominatedValueMMBTUD ? formatNumberThreeDecimal(row?.nominatedValueMMBTUD) : '0.000')}</div>
+          return <div className="text-right">{row?.nominatedValueMMBTUD === null || row?.nominatedValueMMBTUD === undefined ? null : row?.nominatedValueMMBTUD ? formatNumberThreeDecimal(row?.nominatedValueMMBTUD) : '0.000'}</div>
         }
       },
       {
@@ -825,12 +829,49 @@ const ClientPage: React.FC<ClientProps> = () => {
     [userPermission, user_permission, tabIndex, subTabIndex]
   )
 
+  const weeklyDayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+  const getWeeklyNumberForSort = (row: any, field: string) => {
+    let raw: any
+
+    if (subTabIndex < 7) {
+      raw = row?.weeklyDay?.[weeklyDayKeys[subTabIndex]]?.[field]
+    } else {
+      // Tab All ใช้ filtered_weekly_all ซึ่งถูก flat มาแล้ว
+      raw = row?.[field]
+    }
+
+    const num = Number(
+      String(raw ?? '')
+        .replace(/,/g, '')
+        .trim()
+    )
+
+    return Number.isFinite(num) ? num : 0
+  }
+
   const columnsWeekly = useMemo<ColumnDef<any>[]>(
     () => [
       {
         accessorKey: 'gas_day',
         header: 'Gas Day',
         enableSorting: true,
+        sortingFn: (rowA, rowB) => {
+          const getDateValue = (row: any) => {
+            const gasDay = row?.original?.gas_day_text
+
+            if (!gasDay) return 0
+
+            const date = dayjs(gasDay, 'DD/MM/YYYY')
+
+            if (!date.isValid()) return 0
+
+            return subTabIndex < 7 ? date.add(subTabIndex, 'day').valueOf() : date.valueOf()
+          }
+
+          return getDateValue(rowA) - getDateValue(rowB)
+        },
+
         accessorFn: (row: any) => {
           return row?.gas_day_text && subTabIndex < 7 ? (dayjs(row.gas_day_text, 'DD/MM/YYYY')?.isValid() ? dayjs(row.gas_day_text, 'DD/MM/YYYY').add(subTabIndex, 'day').format('DD/MM/YYYY') : row.gas_day_text) : (row?.gas_day_text ?? '')
         },
@@ -839,6 +880,7 @@ const ClientPage: React.FC<ClientProps> = () => {
           return <div>{row?.gas_day_text && subTabIndex < 7 ? (dayjs(row.gas_day_text, 'DD/MM/YYYY')?.isValid() ? dayjs(row.gas_day_text, 'DD/MM/YYYY').add(subTabIndex, 'day').format('DD/MM/YYYY') : row.gas_day_text) : (row?.gas_day_text ?? '')}</div>
         }
       },
+
       {
         accessorKey: 'shipper_name',
         header: 'Shipper Name',
@@ -849,10 +891,49 @@ const ClientPage: React.FC<ClientProps> = () => {
           return <div>{row?.shipper_name ? row?.shipper_name : ''}</div>
         }
       },
+      // {
+      //   accessorKey: 'capacity_right',
+      //   header: 'Capacity Right (MMBTU/D)',
+      //   enableSorting: true,
+      //   accessorFn: (row: any) => {
+      //     const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+      //     const rawSrc = subTabIndex < 7 ? row?.weeklyDay?.[dayKeys[subTabIndex]]?.capacityRightMMBTUD : row?.capacityRightMMBTUD
+
+      //     if (rawSrc == null) return ''
+
+      //     const num = typeof rawSrc === 'number' ? rawSrc : Number(String(rawSrc).replace(/,/g, '').trim())
+
+      //     if (!Number.isFinite(num)) return ''
+
+      //     const fixed = formatNumberThreeDecimal(num) // เช่น "10,000.0000"
+      //     const noComma = fixed?.replace(/,/g, '') || '' // เช่น "10000.0000"
+      //     const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : '' // เช่น "10000"
+
+      //     return `${fixed} ${noComma} ${rounded}`
+      //   },
+      //   cell: (info) => {
+      //     const row: any = info?.row?.original
+      //     return (
+      //       <div className="text-right">
+      //         {subTabIndex < 7 ? (formatNumberThreeDecimal(row?.weeklyDay?.[['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][subTabIndex]]?.capacityRightMMBTUD) ?? '0.000') : (formatNumberThreeDecimal(row?.capacityRightMMBTUD) ?? '0.000')}
+      //       </div>
+      //     )
+      //   }
+      // },
       {
         accessorKey: 'capacity_right',
         header: 'Capacity Right (MMBTU/D)',
         enableSorting: true,
+
+        sortingFn: (rowA, rowB) => {
+          const a = getWeeklyNumberForSort(rowA.original, 'capacityRightMMBTUD')
+
+          const b = getWeeklyNumberForSort(rowB.original, 'capacityRightMMBTUD')
+
+          return a - b
+        },
+
         accessorFn: (row: any) => {
           const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -864,14 +945,16 @@ const ClientPage: React.FC<ClientProps> = () => {
 
           if (!Number.isFinite(num)) return ''
 
-          const fixed = formatNumberThreeDecimal(num) // เช่น "10,000.0000"
-          const noComma = fixed?.replace(/,/g, '') || '' // เช่น "10000.0000"
-          const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : '' // เช่น "10000"
+          const fixed = formatNumberThreeDecimal(num)
+          const noComma = fixed?.replace(/,/g, '') || ''
+          const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : ''
 
           return `${fixed} ${noComma} ${rounded}`
         },
+
         cell: (info) => {
           const row: any = info?.row?.original
+
           return (
             <div className="text-right">
               {subTabIndex < 7 ? (formatNumberThreeDecimal(row?.weeklyDay?.[['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][subTabIndex]]?.capacityRightMMBTUD) ?? '0.000') : (formatNumberThreeDecimal(row?.capacityRightMMBTUD) ?? '0.000')}
@@ -897,6 +980,14 @@ const ClientPage: React.FC<ClientProps> = () => {
           const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : '' // เช่น "10000"
 
           return `${fixed} ${noComma} ${rounded}`
+        },
+        // Nominated Value
+        sortingFn: (rowA, rowB) => {
+          const a = getWeeklyNumberForSort(rowA.original, 'nominatedValueMMBTUD')
+
+          const b = getWeeklyNumberForSort(rowB.original, 'nominatedValueMMBTUD')
+
+          return a - b
         },
         cell: (info) => {
           const row: any = info?.row?.original
@@ -925,6 +1016,14 @@ const ClientPage: React.FC<ClientProps> = () => {
           const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : '' // เช่น "10000"
 
           return `${fixed} ${noComma} ${rounded}`
+        },
+        // Nominated Value
+        sortingFn: (rowA, rowB) => {
+          const a = getWeeklyNumberForSort(rowA.original, 'nominatedValueMMBTUD')
+
+          const b = getWeeklyNumberForSort(rowB.original, 'nominatedValueMMBTUD')
+
+          return a - b
         },
         cell: (info) => {
           const row: any = info?.row?.original
@@ -961,6 +1060,14 @@ const ClientPage: React.FC<ClientProps> = () => {
           const rounded = !isNaN(parseFloat(noComma)) ? parseFloat(noComma).toString() : '' // เช่น "10000"
 
           return `${fixed} ${noComma} ${rounded}`
+        },
+        // Nominated Value
+        sortingFn: (rowA, rowB) => {
+          const a = getWeeklyNumberForSort(rowA.original, 'nominatedValueMMBTUD')
+
+          const b = getWeeklyNumberForSort(rowB.original, 'nominatedValueMMBTUD')
+
+          return a - b
         },
         cell: (info) => {
           const row: any = info?.row?.original
@@ -1114,8 +1221,7 @@ const ClientPage: React.FC<ClientProps> = () => {
   //   // console.log('enwExportAll : ', enwExportAll)
   // }, [filteredDataTable, dataTable, dataDailyOriginal, dataWeeklyOriginal])
 
-  
-  const enwExportAll_ = (tabMainIndex:number) => {
+  const enwExportAll_ = (tabMainIndex: number) => {
     // tabIndex == 0 ?
     // exportToExcel(dataTable, 'shipper-nom-report-tab-0', columnVisibility)
     // tabIndex == 1 ?
@@ -1156,115 +1262,130 @@ const ClientPage: React.FC<ClientProps> = () => {
     }
 
     const columnVisibility_N = {
-        "supply_demand": true,
-        "area": true,
-        "nomination_point": true,
-        "unit": true,
-        "type": true,
-        "entry_exit": true,
-        "wi": true,
-        "hv": true,
-        "sg": true,
-        "h1": true,
-        "h2": true,
-        "h3": true,
-        "h4": true,
-        "h5": true,
-        "h6": true,
-        "h7": true,
-        "h8": true,
-        "h9": true,
-        "h10": true,
-        "h11": true,
-        "h12": true,
-        "h13": true,
-        "h14": true,
-        "h15": true,
-        "h16": true,
-        "h17": true,
-        "h18": true,
-        "h19": true,
-        "h20": true,
-        "h21": true,
-        "h22": true,
-        "h23": true,
-        "h24": true,
-        "total": true,
-        "week_day": true
+      supply_demand: true,
+      area: true,
+      nomination_point: true,
+      unit: true,
+      type: true,
+      entry_exit: true,
+      wi: true,
+      hv: true,
+      sg: true,
+      h1: true,
+      h2: true,
+      h3: true,
+      h4: true,
+      h5: true,
+      h6: true,
+      h7: true,
+      h8: true,
+      h9: true,
+      h10: true,
+      h11: true,
+      h12: true,
+      h13: true,
+      h14: true,
+      h15: true,
+      h16: true,
+      h17: true,
+      h18: true,
+      h19: true,
+      h20: true,
+      h21: true,
+      h22: true,
+      h23: true,
+      h24: true,
+      total: true,
+      week_day: true
     }
     const columnVisibility_C = {
-        "zone": true,
-        "supply_demand": true,
-        "concept_id": true,
-        "unit": true,
-        "entry_exit": true,
-        "h1": true,
-        "h2": true,
-        "h3": true,
-        "h4": true,
-        "h5": true,
-        "h6": true,
-        "h7": true,
-        "h8": true,
-        "h9": true,
-        "h10": true,
-        "h11": true,
-        "h12": true,
-        "h13": true,
-        "h14": true,
-        "h15": true,
-        "h16": true,
-        "h17": true,
-        "h18": true,
-        "h19": true,
-        "h20": true,
-        "h21": true,
-        "h22": true,
-        "h23": true,
-        "h24": true,
-        "total": true,
-        "week_day": true
+      zone: true,
+      supply_demand: true,
+      concept_id: true,
+      unit: true,
+      entry_exit: true,
+      h1: true,
+      h2: true,
+      h3: true,
+      h4: true,
+      h5: true,
+      h6: true,
+      h7: true,
+      h8: true,
+      h9: true,
+      h10: true,
+      h11: true,
+      h12: true,
+      h13: true,
+      h14: true,
+      h15: true,
+      h16: true,
+      h17: true,
+      h18: true,
+      h19: true,
+      h20: true,
+      h21: true,
+      h22: true,
+      h23: true,
+      h24: true,
+      total: true,
+      week_day: true
     }
     const enwExportAll = [
-      {typeExport: 'pageInfo', nameSheet: 'Main', data: tabIndex == 2 ? (subTabIndex === 7 ? dataExport : dataExport?.map((da:any) => {
-        return {
-          ...da,
-          gas_day_text: dayjs(da?.gas_day_text, 'DD/MM/YYYY')
+      {
+        typeExport: 'pageInfo',
+        nameSheet: 'Main',
+        data:
+          tabIndex == 2
+            ? subTabIndex === 7
+              ? dataExport
+              : dataExport?.map((da: any) => {
+                  return {
+                    ...da,
+                    gas_day_text: dayjs(da?.gas_day_text, 'DD/MM/YYYY')
+                      .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                      .format('DD/MM/YYYY')
+                  }
+                })
+            : dataTable || [],
+        config: {
+          columnVisibility,
+          type: tabIndex == 2 ? 'shipper-nom-report-tab-weekly' : 'shipper-nom-report-tab-0',
+          extra_obj: {
+            subTabIndex: subTabIndex
+          }
+        }
+      },
+
+      ...(dataTable || []).flatMap((e: any, ix: number) => {
+        const date_ = `${
+          tabIndex === 2
+            ? subTabIndex === 7
+              ? 'All'
+              : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
                   .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
-                  .format('DD/MM/YYYY'),
-        }
-      })) : dataTable || [], config: {
-        columnVisibility, type: tabIndex == 2 ? 'shipper-nom-report-tab-weekly' : 'shipper-nom-report-tab-0',
-        extra_obj:{
-          subTabIndex: subTabIndex,
-        }
-      }},
-      
-      ...(dataTable || []).flatMap((e: any, ix:number) => {
-        const date_ = `${tabIndex === 2 ? (subTabIndex === 7 ? "All" : dayjs(e?.gas_day_text, "DD/MM/YYYY").add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day').format("DDMMYY")) : dayjs(e?.gas_day_text, "DD/MM/YYYY").format("DDMMYY")}`
+                  .format('DDMMYY')
+            : dayjs(e?.gas_day_text, 'DD/MM/YYYY').format('DDMMYY')
+        }`
         let viewData = e?.dataRow?.length > 0 ? addTotalPerRow(e?.dataRow) : []
-        const cpEast = viewData.find((f:any) => f?.zone_text === "EAST")
-        const cpWest = viewData.find((f:any) => f?.zone_text === "WEST")
-        const cpEastWest = viewData.find((f:any) => f?.zone_text === "EAST-WEST")
-        const newCP = [
-          cpEast,
-          cpWest,
-          cpEastWest,
-        ].filter((f:any) => !!f)
-          return [
+        const cpEast = viewData.find((f: any) => f?.zone_text === 'EAST')
+        const cpWest = viewData.find((f: any) => f?.zone_text === 'WEST')
+        const cpEastWest = viewData.find((f: any) => f?.zone_text === 'EAST-WEST')
+        const newCP = [cpEast, cpWest, cpEastWest].filter((f: any) => !!f)
+        return [
           {
             typeExport: 'pageView',
             nameSheet: `${date_}-View-${e?.shipper_name}`,
             data: viewData,
             config: {
               columnVisibility: {
-                  "gas_day": true,
-                  "area": true,
-                  "capacity_right": true,
-                  "nominated_value": true,
-                  "overusage": true,
-                  "total": true,
-                  "action": true
+                gas_day: true,
+                area: true,
+                capacity_right: true,
+                nominated_value: true,
+                overusage: true,
+                total: true,
+                action: true
               },
               type: 'shipper-nom-report-view',
               extra_obj: {
@@ -1275,54 +1396,77 @@ const ClientPage: React.FC<ClientProps> = () => {
               }
             }
           },
-          ...(
-            tabIndex === 2 ? [
-              {
-                  typeExport: 'pageDetail', 
-                  nameSheet: `${subTabIndex === 7 ? "All" : dayjs(e?.gas_day_text, "DD/MM/YYYY").add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day').format("DDMMYY")}-NP-${e?.shipper_name}`, 
-                  data: viewData.map((d:any, ix:number) => {
-                    return sumDataNomShipperReport(d?.nominaionPointZone[0]?.zone)
-                  }).flat(),
+
+          ...(tabIndex === 2
+            ? [
+                {
+                  typeExport: 'pageDetail',
+                  nameSheet: `${
+                    subTabIndex === 7
+                      ? 'All'
+                      : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                          .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                          .format('DDMMYY')
+                  }-NP-${e?.shipper_name}`,
+                  data: viewData
+                    .map((d: any, ix: number) => {
+                      return sumDataNomShipperReport(d?.nominaionPointZone[0]?.zone)
+                    })
+                    .flat(),
                   config: {
                     columnVisibility: columnVisibility_N,
                     type: 'shipper-nom-report-detail',
-                    extra_obj:{
-                      shipper_name: e?.shipper_name, 
+                    extra_obj: {
+                      shipper_name: e?.shipper_name,
                       tabMainIndex: tabMainIndex, // จากหน้าแรก daily/weekly = 0, daily = 1, weekly = 2// subTabIndex: subTabIndex < 7 ? subTabIndex : subTabIndexview, // จาก tab weekly -> tab ย่อยรายวัน sunday = 0, monday = 1, ... , saturday = 6
                       subTabIndex: subTabIndex, // จาก tab weekly -> tab ย่อยรายวัน sunday = 0, monday = 1, ... , saturday = 6
                       tabEachZoneIndex: 0, // จากหน้า detail tab entry/exit = 0, concept point = 1
-                      tableData: viewData.map((d:any, ix:number) => {
-                        return d
-                      }).flat(),
-                      gasDay: tabIndex === 2 ? dayjs(e?.gas_day_text, 'DD/MM/YYYY')
-                        .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
-                        .format('DD/MM/YYYY') : e?.gas_day_text,
+                      tableData: viewData
+                        .map((d: any, ix: number) => {
+                          return d
+                        })
+                        .flat(),
+                      gasDay:
+                        tabIndex === 2
+                          ? dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                              .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                              .format('DD/MM/YYYY')
+                          : e?.gas_day_text,
                       day_text: getDayNameBySubTabIndex(subTabIndex),
-                      date: tabIndex === 2 ? (subTabIndex === 7 ? "All" : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
-                        .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
-                        .format('DD/MM/YYYY')) : e?.gas_day_text
+                      date:
+                        tabIndex === 2
+                          ? subTabIndex === 7
+                            ? 'All'
+                            : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                                .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                                .format('DD/MM/YYYY')
+                          : e?.gas_day_text
                     }
                   }
                 }
-            ]
+              ]
             : [
                 {
-                  typeExport: 'pageDetail', 
-                  nameSheet: `${dayjs(e?.gas_day_text, "DD/MM/YYYY").format("DDMMYY")}-NP-${e?.shipper_name}`, 
-                  data: viewData.map((d:any, ix:number) => {
-                    return sumDataNomShipperReport(d?.nominaionPointZone[0]?.zone)
-                  }).flat(),
+                  typeExport: 'pageDetail',
+                  nameSheet: `${dayjs(e?.gas_day_text, 'DD/MM/YYYY').format('DDMMYY')}-NP-${e?.shipper_name}`,
+                  data: viewData
+                    .map((d: any, ix: number) => {
+                      return sumDataNomShipperReport(d?.nominaionPointZone[0]?.zone)
+                    })
+                    .flat(),
                   config: {
                     columnVisibility: columnVisibility_N,
                     type: 'shipper-nom-report-detail',
-                    extra_obj:{
-                      shipper_name: e?.shipper_name, 
+                    extra_obj: {
+                      shipper_name: e?.shipper_name,
                       tabMainIndex: tabMainIndex, // จากหน้าแรก daily/weekly = 0, daily = 1, weekly = 2
                       subTabIndex: subTabIndex < 7 ? subTabIndex : subTabIndexview, // จาก tab weekly -> tab ย่อยรายวัน sunday = 0, monday = 1, ... , saturday = 6
                       tabEachZoneIndex: 0, // จากหน้า detail tab entry/exit = 0, concept point = 1
-                      tableData: viewData.map((d:any, ix:number) => {
-                        return d
-                      }).flat(),
+                      tableData: viewData
+                        .map((d: any, ix: number) => {
+                          return d
+                        })
+                        .flat(),
                       gasDay: dayjs(e?.gas_day_text, 'DD/MM/YYYY')
                         .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
                         .format('DD/MM/YYYY'),
@@ -1333,57 +1477,78 @@ const ClientPage: React.FC<ClientProps> = () => {
                     }
                   }
                 }
-            ]
-          ),
+              ]),
 
-          ...(
-            tabIndex === 2 ? [
-              {
-                  typeExport: 'pageDetail', 
-                  nameSheet: `${subTabIndex === 7 ? "All" : dayjs(e?.gas_day_text, "DD/MM/YYYY").add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day').format("DDMMYY")}-CP-${e?.shipper_name}`, 
-                  data: newCP.map((d:any, ix:number) => {
-                    return sumDataNomShipperReportConcept(d?.conceptPointZone[0]?.zone)
-                  }).flat(),
+          ...(tabIndex === 2
+            ? [
+                {
+                  typeExport: 'pageDetail',
+                  nameSheet: `${
+                    subTabIndex === 7
+                      ? 'All'
+                      : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                          .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                          .format('DDMMYY')
+                  }-CP-${e?.shipper_name}`,
+                  data: newCP
+                    .map((d: any, ix: number) => {
+                      return sumDataNomShipperReportConcept(d?.conceptPointZone[0]?.zone)
+                    })
+                    .flat(),
                   config: {
                     columnVisibility: columnVisibility_C,
                     type: 'shipper-nom-report-detail',
-                    extra_obj:{
-                      shipper_name: e?.shipper_name, 
+                    extra_obj: {
+                      shipper_name: e?.shipper_name,
                       tabMainIndex: tabMainIndex, // จากหน้าแรก daily/weekly = 0, daily = 1, weekly = 2
                       subTabIndex: subTabIndex, // จาก tab weekly -> tab ย่อยรายวัน sunday = 0, monday = 1, ... , saturday = 6
                       tabEachZoneIndex: 1, // จากหน้า detail tab entry/exit = 0, concept point = 1
-                      tableData: newCP.map((d:any, ix:number) => {
-                        return d
-                      }).flat(),
-                      gasDay: tabIndex === 2 ? dayjs(e?.gas_day_text, 'DD/MM/YYYY')
-                        .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
-                        .format('DD/MM/YYYY') : e?.gas_day_text,
+                      tableData: newCP
+                        .map((d: any, ix: number) => {
+                          return d
+                        })
+                        .flat(),
+                      gasDay:
+                        tabIndex === 2
+                          ? dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                              .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                              .format('DD/MM/YYYY')
+                          : e?.gas_day_text,
                       day_text: getDayNameBySubTabIndex(subTabIndex),
-                      date: tabIndex === 2 ? (subTabIndex === 7 ? "All" : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
-                        .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
-                        .format('DD/MM/YYYY')) : e?.gas_day_text
+                      date:
+                        tabIndex === 2
+                          ? subTabIndex === 7
+                            ? 'All'
+                            : dayjs(e?.gas_day_text, 'DD/MM/YYYY')
+                                .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
+                                .format('DD/MM/YYYY')
+                          : e?.gas_day_text
                     }
                   }
                 }
-            ]
+              ]
             : [
                 {
-                  typeExport: 'pageDetail', 
-                  nameSheet: `${dayjs(e?.gas_day_text, "DD/MM/YYYY").format("DDMMYY")}-CP-${e?.shipper_name}`, 
-                  data: newCP.map((d:any, ix:number) => {
-                    return sumDataNomShipperReportConcept(d?.conceptPointZone[0]?.zone)
-                  }).flat(),
+                  typeExport: 'pageDetail',
+                  nameSheet: `${dayjs(e?.gas_day_text, 'DD/MM/YYYY').format('DDMMYY')}-CP-${e?.shipper_name}`,
+                  data: newCP
+                    .map((d: any, ix: number) => {
+                      return sumDataNomShipperReportConcept(d?.conceptPointZone[0]?.zone)
+                    })
+                    .flat(),
                   config: {
                     columnVisibility: columnVisibility_C,
                     type: 'shipper-nom-report-detail',
-                    extra_obj:{
-                      shipper_name: e?.shipper_name, 
+                    extra_obj: {
+                      shipper_name: e?.shipper_name,
                       tabMainIndex: tabMainIndex, // จากหน้าแรก daily/weekly = 0, daily = 1, weekly = 2
                       subTabIndex: subTabIndex < 7 ? subTabIndex : subTabIndexview, // จาก tab weekly -> tab ย่อยรายวัน sunday = 0, monday = 1, ... , saturday = 6
                       tabEachZoneIndex: 1, // จากหน้า detail tab entry/exit = 0, concept point = 1
-                      tableData: newCP.map((d:any, ix:number) => {
-                        return d
-                      }).flat(),
+                      tableData: newCP
+                        .map((d: any, ix: number) => {
+                          return d
+                        })
+                        .flat(),
                       gasDay: dayjs(e?.gas_day_text, 'DD/MM/YYYY')
                         .add(subTabIndex < 7 ? subTabIndex : subTabIndexview, 'day')
                         .format('DD/MM/YYYY'),
@@ -1394,9 +1559,7 @@ const ClientPage: React.FC<ClientProps> = () => {
                     }
                   }
                 }
-            ]
-          ),
-
+              ])
         ]
       })
     ]

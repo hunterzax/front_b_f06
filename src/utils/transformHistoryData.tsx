@@ -1082,7 +1082,7 @@ export const transformTariffCrDrNoteView = (dataMain: any, column?: any, extra_o
                     filteredItem[key] = item?.unit ? item?.unit : '';
                     break;
                 case 'fee_baht':
-                    filteredItem[key] = item?.fee !== null && item?.fee !== undefined ? formatNumberTwoDecimalNom(item?.fee) : '';
+                    filteredItem[key] = item?.fee !== null && item?.fee !== undefined ? formatNumberFourDecimalNom(item?.fee) : '';
                     break;
                 case 'amount_baht':
                     filteredItem[key] = item?.amount !== null && item?.amount !== undefined ? formatNumberTwoDecimalNom(item?.amount) : '';
@@ -1427,6 +1427,7 @@ export const transformShipperNomReportView = (
             if (column[key]) {
                 switch (key) {
                     case "gas_day":
+                       
                         if(extra_obj?.tabIndex === 2 && extra_obj?.subTabIndex === 7){
                             filteredItem[key] = weeklyData?.gas_day_text;
                         }
@@ -1633,11 +1634,13 @@ export const transformMinimumTabDaily = (dataMain: any, column?: any) => {
                         break;
                     case 'change_min_inventory':
                         // filteredItem[key] = item?.minInven ?? (item?.data?.find((d: any) => d.type === "Min_Inventory_Change")?.value ? formatNumberThreeDecimal(item?.data?.find((d: any) => d.type === "Min_Inventory_Change")?.value) : null);
-                        filteredItem[key] = (item?.minInvenChange || item?.minInven) !== null && (item?.minInvenChange || item?.minInven) !== undefined && (item?.minInvenChange || item?.minInven) !== '' ? formatNumberThreeDecimal((item?.minInvenChange || item?.minInven)) : null;
+                        const min_inventory_change_value = (item?.minInvenChange || item?.minInven) ?? item?.data?.find((d: any) => d.type === "Min_Inventory_Change")?.value
+                        filteredItem[key] = (min_inventory_change_value || min_inventory_change_value === 0) ? formatNumberThreeDecimal(min_inventory_change_value) : null;
                         break;
                     case 'exchange_min_invent':
                         // filteredItem[key] = item?.exchange ?? (item?.data?.find((d: any) => d.type === "Exchange_Mininventory")?.value ? formatNumberThreeDecimal(item?.data?.find((d: any) => d.type === "Exchange_Mininventory")?.value) : null);
-                        filteredItem[key] = item?.exchangeMinInven !== null && item?.exchangeMinInven !== undefined && item?.exchangeMinInven !== '' ? formatNumberThreeDecimal(item?.exchangeMinInven) : null;
+                        const exchange_min_inventory = item?.exchangeMinInven ?? item?.data?.find((d: any) => (d.type === "Exchange_Mininventory" || d.type === "Exchange_Min_Inventory"))?.value
+                        filteredItem[key] = (exchange_min_inventory || exchange_min_inventory === 0) ? formatNumberThreeDecimal(exchange_min_inventory) : null;
                         // filteredItem[key] = item?.exchange ?? (item?.data?.find((d: any) => (d.type === "Exchange_Mininventory" || d.type === "Exchange_Min_Inventory"))?.value ? formatNumberThreeDecimal(item?.data?.find((d: any) => d.type === "Exchange_Mininventory")?.value) : null);
                         break;
                     case 'total':
@@ -1929,6 +1932,27 @@ export const transformCurtailmentAlloc = (dataMain: any, column?: any) => {
     });
 }
 
+  const formatNumber3 = (value: any) => {
+    const num = Number(value)
+
+    if (isNaN(num)) return '-'
+
+    return num.toLocaleString('en-US', {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3
+    })
+  }
+  const formatNumber6 = (value: any) => {
+    const num = Number(value)
+
+    if (isNaN(num)) return '-'
+
+    return num.toLocaleString('en-US', {
+      minimumFractionDigits: 6,
+      maximumFractionDigits: 6
+    })
+  }
+
 export const transformShipperNomReportDetail = (dataMain: any, column?: any, extra_obj?: any) => {
     // extra_obj = {
     //     tabMainIndex: tabMainIndex, // จากหน้าแรก daily/weekly = 0, daily = 1, weekly = 2
@@ -1988,7 +2012,7 @@ export const transformShipperNomReportDetail = (dataMain: any, column?: any, ext
                             filteredItem[key] = item?.data_temp['12'] ? formatNumberThreeDecimal(item?.data_temp['12']) : '';
                             break;
                         case 'sg':
-                            filteredItem[key] = item?.data_temp['13'] ? formatNumberThreeDecimal(item?.data_temp['13']) : '';
+                            filteredItem[key] = item?.data_temp['13'] ? formatNumberFourDecimal(item?.data_temp['13']) : '';
                             break;
                         case 'h1':
                             filteredItem[key] = fnVal("14");
@@ -2281,19 +2305,19 @@ export const transformShipperNomReportDetail = (dataMain: any, column?: any, ext
                             break;
                         case 'week_day':
                             if (extra_obj?.day_text == "Sunday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["14"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["14"])) : (formatNumberThreeDecimal(item?.data_temp["14"]))) : null;
                             } else if (extra_obj?.day_text == "Monday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["15"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["15"])) : (formatNumberThreeDecimal(item?.data_temp["15"]))) : null;
                             } else if (extra_obj?.day_text == "Tuesday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["16"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["16"])) : (formatNumberThreeDecimal(item?.data_temp["16"]))) : null;
                             } else if (extra_obj?.day_text == "Wednesday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["17"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["17"])) : (formatNumberThreeDecimal(item?.data_temp["17"]))) : null;
                             } else if (extra_obj?.day_text == "Thursday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["18"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["18"])) : (formatNumberThreeDecimal(item?.data_temp["18"]))) : null;
                             } else if (extra_obj?.day_text == "Friday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["19"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["19"])) : (formatNumberThreeDecimal(item?.data_temp["19"]))) : null;
                             } else if (extra_obj?.day_text == "Saturday") {
-                                filteredItem[key] = item?.data_temp ? item?.data_temp["20"] : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["20"])) : (formatNumberThreeDecimal(item?.data_temp["20"]))) : null;
                             }
                             break;
                     }
@@ -2339,23 +2363,23 @@ export const transformShipperNomReportDetail = (dataMain: any, column?: any, ext
                             filteredItem[key] = !isNaN(item?.data_temp["12"]) ? formatNumberThreeDecimal(item?.data_temp["12"]) : null;
                             break;
                         case 'sg':
-                            filteredItem[key] = !isNaN(item?.data_temp["13"]) ? formatNumberThreeDecimal(item?.data_temp["13"]) : null;
+                            filteredItem[key] = !isNaN(item?.data_temp["13"]) ? formatNumberFourDecimal(item?.data_temp["13"]) : null;
                             break;
                         case 'week_day':
                             if (extra_obj?.day_text == "Sunday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["14"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["14"])) : (formatNumberThreeDecimal(item?.data_temp["14"]))) : null; 
                             } else if (extra_obj?.day_text == "Monday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["15"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["15"])) : (formatNumberThreeDecimal(item?.data_temp["15"]))) : null;
                             } else if (extra_obj?.day_text == "Tuesday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["16"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["16"])) : (formatNumberThreeDecimal(item?.data_temp["16"]))) : null;
                             } else if (extra_obj?.day_text == "Wednesday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["17"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["17"])) : (formatNumberThreeDecimal(item?.data_temp["17"]))) : null;
                             } else if (extra_obj?.day_text == "Thursday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["18"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["18"])) : (formatNumberThreeDecimal(item?.data_temp["18"]))) : null;
                             } else if (extra_obj?.day_text == "Friday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["19"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["19"])) : (formatNumberThreeDecimal(item?.data_temp["19"]))) : null;
                             } else if (extra_obj?.day_text == "Saturday") {
-                                filteredItem[key] = item?.data_temp ? formatNumberThreeDecimal(item?.data_temp["20"]) : null;
+                                filteredItem[key] = item?.data_temp ? (item?.data_temp['9'] === 'MMSCFD' ? formatNumber6(formatNumberSixDecimal(item?.data_temp["20"])) : (formatNumberThreeDecimal(item?.data_temp["20"]))) : null;
                             }
                             break;
                     }

@@ -76,7 +76,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
     const [version, setVersion] = useState<any>(null)
 
-    const statusFromParam = nominationStatMaster?.data?.find(
+    const statusFromParam = (Array.isArray(nominationStatMaster?.data) ? nominationStatMaster?.data : []).find(
         (item: any) =>
             item?.name?.trim().toLowerCase() ===
             status_from_somewhere_else?.trim().toLowerCase()
@@ -1134,7 +1134,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                             type="select-multi-checkbox"
                             value={srchStatus}
                             onChange={(e) => setSrchStatus(e.target.value)}
-                            options={nominationStatMaster?.data?.map((item: any) => ({
+                            options={(Array.isArray(nominationStatMaster?.data) ? nominationStatMaster?.data : []).map((item: any) => ({
                                 value: item?.id?.toString(),
                                 label: item?.name
                             }))}

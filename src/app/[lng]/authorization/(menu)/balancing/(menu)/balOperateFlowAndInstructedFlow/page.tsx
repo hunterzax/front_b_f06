@@ -246,7 +246,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             const volumeAdjustRate_mmscfhMatch_no_comma = normalize(formatNumberFourDecimalNoComma(entry?.valuesData?.volumeAdjustRate_mmscfh)).includes(queryLower);
 
             const filteredShipperData = (entry?.shipperData || [])?.map((shipperGroup: any) => {
-                const find_shipper = dataShipperGroup?.find((itemx: any) => itemx?.name?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.trim().includes(queryLower))
+                const find_shipper = (Array.isArray(dataShipperGroup) ? dataShipperGroup : []).find((itemx: any) => itemx?.name?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.trim().includes(queryLower))
                 const shipperNameMatch = normalize(shipperGroup?.shipperName) == find_shipper?.id_name?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.trim();
                 // const shipperNameMatch = normalize(shipperGroup?.shipperName).includes(queryLower); 
                 const timestampMatch = normalize(shipperGroup?.timestamp).includes(queryLower);

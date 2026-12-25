@@ -864,7 +864,7 @@ const TableEntry: React.FC<any> = ({ columnVisibility, setcolumnVisibility, init
         // ).toDate()
 
         const max_date_amend = dayjs(data_row_edit, 'DD/MM/YYYY').add(
-            selectedBookingTemplate?.max || 0,
+            (selectedBookingTemplate?.max || 0) + (shadowPeriod || 0),
             selectedBookingTemplate?.file_period_mode === 1
                 ? 'day'
                 : selectedBookingTemplate?.file_period_mode === 2

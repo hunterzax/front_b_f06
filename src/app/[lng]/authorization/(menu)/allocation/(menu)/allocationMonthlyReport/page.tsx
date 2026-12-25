@@ -220,6 +220,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
           srchGasDay == null ||
           getShipperIds(srchShipperName).length != 1 ||
           res_data?.data?.length <= 0 ||
+          shareState == true ||
           srchNomPoint?.length > 0
         ) {
           setDisableApprove(true)
@@ -761,6 +762,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
       const latestTimestamp = getLatestByExecuteTimestamp(result)
 
       setLastedExecuteTimestamp(latestTimestamp ?? {})
+      setSrchVersion(latestTimestamp?.execute_timestamp ?? '')
       setDataVersion(result)
 
       // Version เดิมไม่อยู่ในเดือนใหม่ ให้ล้างค่า
@@ -1033,12 +1035,18 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     setDisableApprove(true)
 
     try {
-      await approveMonthlyReport()
+      const isApproved = await approveMonthlyReport()
+      if (isApproved) {
       await sleep(800)
       await fetchDataDownload()
 
       setModalSuccessOpen(true)
       setTabIndex(1) // ไป tab downlaod
+      }
+      else{
+        setModalErrorOpen(true)
+        setModalErrorMsg('Approve failed. Please try again.')
+      }
 
       await sleep(400)
       setIsLoading(true)
@@ -1074,7 +1082,11 @@ const ClientPage: React.FC<ClientProps> = (props) => {
   const approveMonthlyReport = async () => {
     try {
       const res_approve = await getService(urlForApprove)
-    } catch (error) {}
+      const status = res_approve?.response?.status ?? res_approve?.status
+      return !!res_approve?.version || status === 200 || status === 201
+    } catch (error) {
+      return false
+    }
   }
 
   // ############### COLUMN SHOW/HIDE ###############
@@ -1533,8 +1545,8 @@ const downloadContractOptions = useMemo(() => {
               placeholder={'Select Nomination Point'}
               options={
                 dataNomPoint.map((item: any) => ({
-                  value: item.nomination_point,
-                  label: item.nomination_point,
+                  value: item.nomination_point || item.concept_point,
+                  label: item.nomination_point || item.concept_point,
                 }))
               }
             />

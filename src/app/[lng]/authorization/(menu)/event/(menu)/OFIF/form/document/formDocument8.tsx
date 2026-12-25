@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { convertTimeStringToDate, cutUploadFileName, formatFormDate } from '@/utils/generalFormatter';
+import { convertTimeStringToDate, cutUploadFileName, formatFormDate, resolveMenuPermission } from '@/utils/generalFormatter';
 import dayjs from 'dayjs';
 import { SubmitHandler, useForm } from "react-hook-form";
 import ModalConfirmSave from "@/components/other/modalConfirmSave";
@@ -116,6 +116,7 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
     const modeDraft = dataOpenDocument?.event_doc_status_id === 1 ? true : false
     const isShipper = (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) ? true : false;
+    const userPermission = resolveMenuPermission('OFO/IF', userDT);
     // const isReadOnly = mode === "view" || mode == 'edit';
     const isReadOnly = modeDraft ? false : (mode === "view" || mode == 'edit');
 
@@ -328,7 +329,8 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
     // #region Confirm Save
     {/* Confirm Save */ }
-    const handleSaveConfirm = async (data?: any) => {
+    const handleSaveConfirm = async (data?: any, event?: any) => {
+        const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
         const shipperArr_ = shipperArr?.map((e:any) => {
             return {
                 ...e,
@@ -381,7 +383,7 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
             // "doc_8_input_time": data?.doc_8_input_time ? dayjs(data?.doc_8_input_time).format('HH:mm') : '',
          
-            setDataSubmit(payload_tso_create)
+            setDataSubmit(isSaveDraft ? {...payload_tso_create, event_doc_status_id: 1} : payload_tso_create)
             setModaConfirmSave(true)
 
         } else {
@@ -415,6 +417,7 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 //     ]))
                 // }
                 data_post_na = {
+                    ...(isSaveDraft ? {event_doc_status_id: 1} : {}),
                     "document_id": documentId, // เอาไว้ใช้เส้น POST event/ofo/doc8/edit/${id}
                     "longdo_dict": dataOpenDocument?.longdo_dict,
                     "event_date": dataOpenDocument?.event_date,
@@ -1485,7 +1488,17 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
                 return (
                     <div className="flex justify-end pt-8">
-                        {mode !== 'view' && !shouldHideButton && (
+                        {(mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                            <button
+                                type="submit"
+                                name="save-draft"
+                                className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                disabled={modeDraft ? false : (!(isShipper || mode === 'create'))}
+                            >
+                                Save Draft
+                            </button>
+                        )}
+                        {mode !== 'view' && mode !== 'create' && !shouldHideButton && userPermission?.f_approved && (
 
                             // ปุ่มจะ Disabled ก็ต่อเมื่อ
                             // User ไม่ใช่ Type 3 และ
@@ -1498,7 +1511,7 @@ const FormDocument8: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                 // disabled={(mode == 'edit' && isTsoEdited) || mode == 'create' ? false : true} // Edit : ถ้าไม่มีข้อมูลอะไร update ให้ disable ปุ่ม save ไว้ https://app.clickup.com/t/86eupj7bm
                                 disabled={modeDraft ? false : (!(isShipper || (mode === 'edit') || mode === 'create' ))} // Edit : ถ้าไม่มีข้อมูลอะไร update ให้ disable ปุ่ม save ไว้ https://app.clickup.com/t/86eupj7bm
                             >
-                                {mode === 'create' ? 'Save Darft' : modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
+                                {modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
                             </button>
                         )}
                     </div>

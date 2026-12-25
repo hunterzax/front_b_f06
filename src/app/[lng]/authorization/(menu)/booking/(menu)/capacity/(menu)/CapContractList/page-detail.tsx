@@ -12,12 +12,11 @@ import BtnReset from "@/components/other/btnReset";
 import BtnGeneral from "@/components/other/btnGeneral";
 import { downloadService } from "@/utils/postService";
 import SearchInput from "@/components/other/searchInput";
-import { filterStartEndDateBooking, formatDate, formatDateNoTime, formatSearchDate, formatTime, generateUserPermission } from "@/utils/generalFormatter";
-import { useEffect, useState } from "react";
+import { formatDate, formatDateNoTime } from "@/utils/generalFormatter";
+import { useState } from "react";
 import { CustomTooltip } from "@/components/other/customToolTip";
 import DatePickaSearch from "@/components/library/dateRang/dateSearch";
 import ColumnVisibilityPopoverMT from '@/components/other/popOverfor_mt_table';
-import FatherTable from '@/components/other/fatherDynamicTable';
 import Spinloading from '@/components/other/spinLoading';
 import { useFetchMasters } from '@/hook/fetchMaster';
 import TableSkeleton from '@/components/material_custom/DefaultSkeleton';
@@ -61,9 +60,18 @@ const ContractDetail: React.FC<Props> = ({
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [istableLoading, setIstableLoading] = useState<boolean>(false);
 
-    const [optionZone, setoptionZone] = useState(zoneMaster);
-    const [optionArea, setoptionArea] = useState(areaMaster);
-    const [optionContractPoint, setoptionContractPoint] = useState(contractMaster);
+    const [masterOptions, setmasterOptions] = useState<any>({
+        entryValue: {
+            zoneOptions: [],
+            areaOptions: [],
+            contractOptions: [],
+        },
+        exitValue: {
+            zoneOptions: [],
+            areaOptions: [],
+            contractOptions: [],
+        }
+    });
 
     //#region SELECT BUTTON TYPE
     const [selectedType, setSelectedType] = useState<any>('');
@@ -177,12 +185,18 @@ const ContractDetail: React.FC<Props> = ({
 
 
         let resultOption: any = {
+            entryValue: {
             zoneOptions: [],
             areaOptions: [],
             contractOptions: [],
+            },
+            exitValue: {
+                zoneOptions: [],
+                areaOptions: [],
+                contractOptions: [],
+            }
         };
 
-        let typeValue: any = mode == 'entry' ? 'entryValue' : mode == 'exit' && 'exitValue'
         let originalBooking: any;
 
         if (selectedType == 'original') {
@@ -193,39 +207,49 @@ const ContractDetail: React.FC<Props> = ({
             originalBooking = find_release ? find_release : data?.booking_full_json;
         }
 
+        const zoneList = Array.isArray(zoneMaster) ? zoneMaster : (zoneMaster?.data ?? []);
+        const areaList = Array.isArray(areaMaster) ? areaMaster : (areaMaster?.data ?? []);
+        const contractList = Array.isArray(contractPointData) ? contractPointData : (contractPointData?.data ?? []);
+
         //render option
         // let originalData: any;
-        (originalBooking || [])?.map((item: any) => {
-            const tempData = item?.data_temp ? JSON?.parse(item.data_temp) : {};
 
-            tempData?.[typeValue] && (tempData[typeValue] || [])?.map((value: any) => {
-                let getOriginal: any = getData(value["0"]);
+        // const typeMaping = ['entryValue', 'exitValue'];
+        const typeMaping = mode == 'entry' ? ['entryValue'] : ['exitValue'];
+        (Array.isArray(originalBooking) ? originalBooking : []).map((item: any) => {
+            const tempData = item?.data_temp ? JSON.parse(item.data_temp) : {};
 
-                let filterZoneOption = zoneMaster?.filter((item: any) => item?.name == getOriginal?.zone?.name)
-                let filterAreaOption = areaMaster?.filter((item: any) => item?.name == getOriginal?.area?.name)
-                let filterContractOption = contractMaster?.filter((item: any) => item?.id == getOriginal?.id)
+            typeMaping?.map((type: any) => {
+                let typeValue: any = type == 'entryValue' ? 'entry' : type == 'exitValue' && 'exit';
+                tempData[type] && tempData[type]?.map((value: any) => {
+                    let getOriginal: any = getData(value["0"]);
 
-                let checkZoneOption = checkdupOption(filterZoneOption, resultOption?.zoneOptions, 'id')
-                let checkAreaOption = checkdupOption(filterAreaOption, resultOption?.areaOptions, 'id')
-                let checkContractOption = checkdupOption(filterContractOption, resultOption?.contractOptions, 'id')
+                    // zoneMaster ที่ส่งมา unique ตามชื่อแล้ว (EAST เหลือแค่ชุดแรก มักเป็น Entry)
+                    // เลยเทียบแค่ชื่อ ไม่กรอง entry_exit เพราะไม่งั้นแท็บ Exit จะหา EAST ไม่เจอ
+                    let filterZoneOption = zoneList.filter((item: any) => item?.name == getOriginal?.zone?.name);
+                    let filterAreaOption = areaList.filter((item: any) => item?.name == getOriginal?.area?.name && item?.entry_exit?.name?.toLowerCase() == typeValue);
+                    let filterContractOption = contractList.filter((item: any) => item?.id == getOriginal?.id && item?.entry_exit?.name?.toLowerCase() == typeValue);
 
-                if (checkZoneOption == false) {
-                    resultOption.zoneOptions.push(...filterZoneOption?.flat())
-                }
+                    let checkZoneOption = checkdupOption(filterZoneOption, resultOption[type]?.zoneOptions, 'id');
+                    let checkAreaOption = checkdupOption(filterAreaOption, resultOption[type]?.areaOptions, 'id');
+                    let checkContractOption = checkdupOption(filterContractOption, resultOption[type]?.contractOptions, 'id');
 
-                if (checkAreaOption == false) {
-                    resultOption.areaOptions.push(...filterAreaOption?.flat())
-                }
+                    if (checkZoneOption == false && filterZoneOption.length > 0) {
+                        resultOption[type].zoneOptions.push(...filterZoneOption.flat())
+                    }
 
-                if (checkContractOption == false) {
-                    resultOption.contractOptions.push(...filterContractOption?.flat())
-                }
+                    if (checkAreaOption == false && filterAreaOption.length > 0) {
+                        resultOption[type].areaOptions.push(...filterAreaOption.flat())
+                    }
+
+                    if (checkContractOption == false && filterContractOption.length > 0) {
+                        resultOption[type].contractOptions.push(...filterContractOption.flat())
+                    }
+                })
             })
         })
 
-        setoptionZone(resultOption?.zoneOptions?.length > 0 ? resultOption?.zoneOptions : [])
-        setoptionArea(resultOption?.areaOptions?.length > 0 ? resultOption?.areaOptions : [])
-        setoptionContractPoint(resultOption?.contractOptions?.length > 0 ? resultOption?.contractOptions : [])
+        setmasterOptions(resultOption);
     }
 
     const handleTogglePopoverEntry = (event: React.MouseEvent<HTMLElement>) => {
@@ -1384,7 +1408,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(null)
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionZone?.map((item: any) => ({
+                                                                options={masterOptions['entryValue']['zoneOptions']?.map((item: any) => ({
                                                                     value: item?.name,
                                                                     label: item?.name
                                                                 }))}
@@ -1399,7 +1423,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(e.target.value);
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionArea
+                                                                options={masterOptions['entryValue']['areaOptions']
                                                                     ?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.name,
@@ -1414,7 +1438,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                 type="select"
                                                                 value={srchContractCode}
                                                                 onChange={(e) => setSrchContractCode(e.target.value)}
-                                                                options={optionContractPoint?.filter((item: any) => srchArea ? item?.area?.name === srchArea : item)
+                                                                options={masterOptions['entryValue']['contractOptions']?.filter((item: any) => srchArea ? item?.area?.name === srchArea : item)
                                                                     .map((item: any) => ({
                                                                         value: item?.contract_point,
                                                                         label: item?.contract_point,
@@ -1497,7 +1521,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(null)
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionZone?.map((item: any) => ({
+                                                                options={masterOptions['exitValue']['zoneOptions']?.map((item: any) => ({
                                                                     value: item?.name,
                                                                     label: item?.name
                                                                 }))}
@@ -1512,7 +1536,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(e.target.value);
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionArea?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
+                                                                options={masterOptions['exitValue']['areaOptions']?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.name,
                                                                         label: item?.name,
@@ -1526,7 +1550,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                 type="select"
                                                                 value={srchContractCode}
                                                                 onChange={(e) => setSrchContractCode(e.target.value)}
-                                                                options={optionContractPoint?.filter((item: any) => srchArea ? item?.area?.name === srchArea : true)
+                                                                options={masterOptions['exitValue']['contractOptions']?.filter((item: any) => srchArea ? item?.area?.name === srchArea : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.contract_point,
                                                                         label: item?.contract_point,
@@ -1612,7 +1636,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(null)
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionZone?.map((item: any) => ({
+                                                                options={masterOptions['entryValue']['zoneOptions']?.map((item: any) => ({
                                                                     value: item?.name,
                                                                     label: item?.name
                                                                 }))}
@@ -1627,7 +1651,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(e.target.value);
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionArea
+                                                                options={masterOptions['entryValue']['areaOptions']
                                                                     ?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.name,
@@ -1642,7 +1666,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                 type="select"
                                                                 value={srchContractCode}
                                                                 onChange={(e) => setSrchContractCode(e.target.value)}
-                                                                options={optionContractPoint?.filter((item: any) => srchArea ? item?.area?.name === srchArea : item)
+                                                                options={masterOptions['entryValue']['contractOptions']?.filter((item: any) => srchArea ? item?.area?.name === srchArea : item)
                                                                     .map((item: any) => ({
                                                                         value: item?.contract_point,
                                                                         label: item?.contract_point,
@@ -1725,7 +1749,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(null)
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionZone?.map((item: any) => ({
+                                                                options={masterOptions['exitValue']['zoneOptions']?.map((item: any) => ({
                                                                     value: item?.name,
                                                                     label: item?.name
                                                                 }))}
@@ -1740,7 +1764,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                     setSrchArea(e.target.value);
                                                                     setSrchContractCode(null)
                                                                 }}
-                                                                options={optionArea?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
+                                                                options={masterOptions['exitValue']['areaOptions']?.filter((item: any) => srchZone ? item?.zone?.name === srchZone : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.name,
                                                                         label: item?.name,
@@ -1754,7 +1778,7 @@ const ContractDetail: React.FC<Props> = ({
                                                                 type="select"
                                                                 value={srchContractCode}
                                                                 onChange={(e) => setSrchContractCode(e.target.value)}
-                                                                options={optionContractPoint?.filter((item: any) => srchArea ? item?.area?.name === srchArea : true)
+                                                                options={masterOptions['exitValue']['contractOptions']?.filter((item: any) => srchArea ? item?.area?.name === srchArea : true)
                                                                     .map((item: any) => ({
                                                                         value: item?.contract_point,
                                                                         label: item?.contract_point,

@@ -5,11 +5,9 @@
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getCookie, setCookie } from "@/utils/cookie";
-import Box from '@mui/material/Box';
-import Modal from '@mui/material/Modal';
-import PriorityHighOutlinedIcon from '@mui/icons-material/PriorityHighOutlined';
 import { getService } from "@/utils/postService";
 import { clearCookiesAndLocalStorage } from "@/utils/generalFormatter";
+import InactivityModal from "@/components/other/InactivityModal";
 import { decryptData, encryptData } from "@/utils/encryptionData";
 
 import { ToastContainer, toast } from 'react-toastify';
@@ -32,18 +30,7 @@ dayjs.extend(timezone);
 dayjs.extend(customParseFormat);
 dayjs.tz.setDefault("Asia/Bangkok")
 
-const style = {
-    position: 'absolute' as 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: 'translate(-50%, -50%)',
-    width: 400,
-    bgcolor: 'background.paper',
-    //   border: '2px solid #000',
-    //   boxShadow: 24,
-    p: 4,
-    borderRadius: '10px',
-};
+const WSClient = dynamic(() => import('@/components/other/wsClient'), { ssr: false });
 
 const updateLoginListen = async () => {
     try {
@@ -63,8 +50,7 @@ const updateLoginListen = async () => {
 
 const InactivityTracker = () => {
 
-    const WSClient = dynamic(() => import('@/components/other/wsClient'), { ssr: false });
-    const timeout: any = process.env.NEXT_PUBLIC_SESSION_TIMEOUT
+    const timeout: any = process.env.NEXT_PUBLIC_SESSION_TIMEOUT || 15
 
     const [inactive, setInactive] = useState(false);
     const router = useRouter();
@@ -395,36 +381,37 @@ const InactivityTracker = () => {
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
     }, [location.pathname]);
+    
+    // https://app.clickup.com/t/9018502823/86erp0gt0
+    useEffect(() => {
+        const handleOffline = () => {
+            toast.warning('You are offline. All features will not work.', {
+                position: 'bottom-right',
+                autoClose: false,
+            });
+        };
 
-    // useEffect(() => {
-    //     const handleOffline = () => {
-    //         toast.warning('You are offline. All features will not work.', {
-    //             position: 'bottom-right',
-    //             autoClose: false,
-    //         });
-    //     };
+        const handleOnline = () => {
+            toast.dismiss(); // Remove offline warning
+            toast.success('Back online!', {
+                position: 'bottom-right',
+                autoClose: 3000,
+            });
+        };
 
-    //     const handleOnline = () => {
-    //         toast.dismiss(); // Remove offline warning
-    //         toast.success('Back online!', {
-    //             position: 'bottom-right',
-    //             autoClose: 3000,
-    //         });
-    //     };
+        window.addEventListener('offline', handleOffline);
+        window.addEventListener('online', handleOnline);
 
-    //     window.addEventListener('offline', handleOffline);
-    //     window.addEventListener('online', handleOnline);
+        // Initial check
+        if (!navigator.onLine) {
+            handleOffline();
+        }
 
-    //     // Initial check
-    //     if (!navigator.onLine) {
-    //         handleOffline();
-    //     }
-
-    //     return () => {
-    //         window.removeEventListener('offline', handleOffline);
-    //         window.removeEventListener('online', handleOnline);
-    //     };
-    // }, []);
+        return () => {
+            window.removeEventListener('offline', handleOffline);
+            window.removeEventListener('online', handleOnline);
+        };
+    }, []);
 
     const handleLoginRedirect = () => {
         setInactive(false);
@@ -461,30 +448,7 @@ const InactivityTracker = () => {
         <>
             <WSClient />
             <ToastContainer />
-            <Modal open={inactive} onClose={handleLoginRedirect}>
-                <Box sx={style}>
-                    <div className="flex items-center justify-center pb-2">
-                        <div className={`flex items-center justify-center w-12 h-12 bg-[#fff9cb] text-[#EED202]  rounded-full`}>
-                            <PriorityHighOutlinedIcon />
-                        </div>
-                    </div>
-                    <div className={`flex pb-2 justify-center text-[#EED202] text-2`}>
-                        {`Session Expired`}
-                    </div>
-                    <div className="flex p-4 justify-center text-[#637381] text-ellipsis text-center">
-                        {`Your session has expired due to inactivity. Please log in again to continue.`}
-                    </div>
-                    <div className='flex pt-4 justify-center'>
-                        <button
-                            type='button'
-                            onClick={handleLoginRedirect}
-                            className="w-[120px] h-[40px] bg-blue-500 text-white hover:bg-blue-600 rounded-md"
-                        >
-                            {`OK`}
-                        </button>
-                    </div>
-                </Box>
-            </Modal>
+            <InactivityModal open={inactive} onClose={handleLoginRedirect} />
         </>
 
     );

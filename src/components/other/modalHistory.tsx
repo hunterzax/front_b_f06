@@ -37,7 +37,7 @@ import TableEmailNotiMgnHistory from '@/app/[lng]/authorization/(menu)/dam/(menu
 import TableUserGuideHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/uxui/(menu)/userGuide/form/tableHistory';
 import TableTermAndCondiHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/uxui/(menu)/termAndCondition/form/tableHistory';
 import TableBookingTemplateHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/systemConfiguration/(menu)/capacityRightTemplate/form/tableHistory';
-import TableMeteringCheckingCondiHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/uxui/(menu)/meteringCheckingCondition/form/tableHistory';
+import TableMeteringCheckingCondiHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/systemConfiguration/(menu)/meteringCheckingCondition/form/tableHistory';
 import TableConfigModeZoneBaseInvenHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/systemConfiguration/(menu)/configModeZoneBaseInven/form/tableHistory';
 import TableEmailGroupForEventHistory from '@/app/[lng]/authorization/(menu)/dam/(menu)/parameters/(menu)/systemConfiguration/(menu)/emailGroupForEvent/form/tableHistory';
 import TableNomUploadTemplateForShipperHistory from '@/app/[lng]/authorization/(menu)/nominations/(menu)/uploadTemplateForShipper/form/tableHistory';

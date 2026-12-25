@@ -273,7 +273,7 @@ const ClientPage: React.FC<ClientProps> = () => {
             value={srchShipper}
             onChange={(e) => setSrchShipper(e.target.value)}
             isDisabled={userDT?.account_manage?.[0]?.user_type_id == 3 ? true : false}
-            options={(shipperGroupData?.data || [])?.map((item: any) => ({
+            options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : [])?.map((item: any) => ({
               value: item?.id,
               label: item?.name
             }))}

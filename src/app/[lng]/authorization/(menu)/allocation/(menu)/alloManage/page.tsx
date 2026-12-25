@@ -1206,6 +1206,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         "Gas Day",
                         "Shipper Name",
                         "Contract Code",
+                        "Zone",
+                        "Area",
                         "Nomination Point /Concept Point",
                         // "Entry / Exit",
                         "Nominated Value (MMBTU/D)",

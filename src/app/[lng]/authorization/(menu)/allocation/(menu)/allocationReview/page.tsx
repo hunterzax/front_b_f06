@@ -271,7 +271,6 @@ const ClientPage: React.FC<ClientProps> = (props) => {
        
 
         setIsLoading(true);
-        setCurrentPage(1)
         // กรองเอาแค่ shipper
         if (userDT?.account_manage?.[0]?.user_type_id == 3) {
             const data_only_shipper = result_2?.filter((item: any) => item?.group?.id === userDT?.account_manage?.[0]?.group?.id)
@@ -285,6 +284,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
         // setData(result_2);
         // setFilteredDataTable(result_2);
+        setCurrentPage(1)
+        setItemsPerPage(10);
     };
 
     const handleReset = async () => {
@@ -389,6 +390,23 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     
             if (Array.isArray(res)) {
                 setDataNomConcept(res)
+
+                try {
+                    if(!dataZoneMasterZ || !Array.isArray(dataZoneMasterZ) || dataZoneMasterZ.length === 0) {
+                        const data_zone_de_dup = Array.from(
+                            new Map(res.filter((item: any) => !!item.zone?.name).map((item: any) => [item.zone.name, { zone_name: item.zone.name }])).values()
+                        );
+                        setDataZoneMasterZ(data_zone_de_dup);
+                    }
+                    if(!areaMasterMix || !Array.isArray(areaMasterMix) || areaMasterMix.length === 0) {
+                        const data_area_de_dup = Array.from(
+                            new Map(res.filter((item: any) => !!item.area?.name).map((item: any) => [item.area.name, item.area])).values()
+                        );
+                        setAreaMasterMix(data_area_de_dup);
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch zone and area:', error)
+                }
             }
             else{
                 setSrchNomConcept([])
@@ -464,8 +482,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 )
             }
         );
-        setCurrentPage(1)
         setFilteredDataTable(filtered);
+        setCurrentPage(1)
     };
 
 
@@ -546,7 +564,11 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 ).values()
             );
 
+            if(removed_duplicate_area.length > 0){
             setAreaMasterMix(removed_duplicate_area);
+            }else{
+                setAreaMasterMix(areaMaster?.data);
+            }
         }
         }
     }
@@ -1247,7 +1269,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                             srchZone?.length > 0 ? srchZone?.some((zoneName: any) => zoneName?.trim().toLowerCase() === item?.zone?.name?.trim().toLowerCase()) :
                                 item !== null)?.map((item: any) => (
                                     {
-                                        value: item?.id?.toString(),
+                                        value: item.id?.toString(),
                                         label: item.name
                                     })
                                 )

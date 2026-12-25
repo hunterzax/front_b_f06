@@ -21,6 +21,7 @@ import NetworkErrorPopup from "./component/errorNetwork_popup";
 import { clearCookiesAndLocalStorage, toastNotiError } from "@/utils/generalFormatter";
 import { ExternalLoginComponent } from "./form/externalLogin";
 import Spinloading from "@/components/other/spinLoading";
+import InactivityModal from "@/components/other/InactivityModal";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -295,7 +296,7 @@ const SignInPage: React.FC<HomeProps> = (props) => {
           </div>
         )
         setisModallocked(true);
-      } else if (statusCode == 400) {
+      } else if (statusCode == 400 && errorMsg != "Your account already logged-in in another device.") {
         setisModalTxt(errorMsg)
         await clearCookiesAndLocalStorage();
         setisModalOpen(true);
@@ -560,6 +561,9 @@ const SignInPage: React.FC<HomeProps> = (props) => {
 
       let last_page = await getCookie("redirectAfterLogin")
 
+      // Auto Expired Date 1 ชั่วโมง
+      localStorage.setItem("opr2d9z5m3h0c1p0xui", encryptData(new Date()))
+
       // case t and c หมดอายุ หรือไม่มี
       if (result?.tac == null) { // อันนี้คือไม่ได้ set t and c ไว้ใน dam หรือหมดอายุแล้ว จะผ่านเข้าไปเลย
         if (result?.account?.password_gen_flag == true || result?.account?.account_password_check?.length <= 0) {
@@ -688,6 +692,47 @@ const SignInPage: React.FC<HomeProps> = (props) => {
   }
 
   const [errorNetworkTricker, seterrorNetworkTricker] = useState<boolean>(false);
+  const [timeoutId, setTimeoutId] = useState< NodeJS.Timeout>();
+  const [inactive, setInactive] = useState<boolean>(false);
+
+  const clearInactivityListeners = () => {
+    clearTimeout(timeoutId);
+    window.removeEventListener('mousemove', resetTimeout);
+    window.removeEventListener('keydown', resetTimeout);
+    window.removeEventListener('storage', syncActivityAcrossTabs);
+  };
+
+  const handleInactivity = async () => {
+      clearInactivityListeners();
+      try {
+        await getService(`/master/account-manage/update-flag-logout`);
+      } catch (error) {
+        // still show the expired session modal if the flag update fails
+      }
+      clearCookiesAndLocalStorage();
+
+      mutateLogout().then(response => {
+        if (resetForm) {
+          resetForm()
+        }
+        setInactive(true);
+        setpopuptc(false);
+      });
+  };
+
+  const resetTimeout = () => {
+    const timeout: any = process.env.NEXT_PUBLIC_SESSION_TIMEOUT || 15
+    const timeoutMs = timeout * 60 * 1000;
+    clearTimeout(timeoutId);
+    setTimeoutId(setTimeout(handleInactivity, timeoutMs));
+    localStorage.setItem('user-activity', Date.now().toString());
+  };
+
+  const syncActivityAcrossTabs = (e: StorageEvent) => {
+      if (e.key === 'user-activity') {
+          resetTimeout();
+      }
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -724,8 +769,18 @@ const SignInPage: React.FC<HomeProps> = (props) => {
   }, []);
 
   useEffect(() => {
-    console.log('build date: 2026-05-08 15:09')
+    console.log('build date: 2026-11-02 10:09')
   }, [])
+
+  useEffect(() => {
+    if(popuptc == true){
+      resetTimeout();
+      window.addEventListener('mousemove', resetTimeout);
+      window.addEventListener('keydown', resetTimeout);
+      window.addEventListener('storage', syncActivityAcrossTabs);
+    }
+  }, [popuptc])
+  
 
   return (
     <section
@@ -795,11 +850,17 @@ const SignInPage: React.FC<HomeProps> = (props) => {
         </div>
       </div>
 
+      <InactivityModal open={inactive} onClose={() => setInactive(false)} />
+
       <PopupTandC
         width={1100}
         open={popuptc}
         tac={tac}
         onClose={() => {
+          clearTimeout(timeoutId);
+          window.removeEventListener('mousemove', resetTimeout);
+          window.removeEventListener('keydown', resetTimeout);
+          window.removeEventListener('storage', syncActivityAcrossTabs);
           mutateLogout().then(response => {
             if (resetForm) {
               resetForm()
@@ -807,7 +868,13 @@ const SignInPage: React.FC<HomeProps> = (props) => {
             setpopuptc(false);
           });
         }}
-        onSubmit={() => acceptTerm('test')}
+        onSubmit={() => {
+          clearTimeout(timeoutId);
+          window.removeEventListener('mousemove', resetTimeout);
+          window.removeEventListener('keydown', resetTimeout);
+          window.removeEventListener('storage', syncActivityAcrossTabs);
+          acceptTerm('test')
+        }}
       />
 
       <NetworkErrorPopup

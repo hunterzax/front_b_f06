@@ -9,6 +9,7 @@ type FlowRateAdjustmentTemplateInputProps = {
   onChange: (value: string) => void
   disabled?: boolean
   maxLength?: number
+  title?: string
 }
 
 const textFieldSx = {
@@ -42,7 +43,7 @@ const textFieldSx = {
   }
 }
 
-const FlowRateAdjustmentTemplateInput = ({register, value, onChange, disabled = false, maxLength = 255}: FlowRateAdjustmentTemplateInputProps) => {
+const FlowRateAdjustmentTemplateInput = ({register, value, onChange, disabled = false, maxLength = 255, title = 'การสั่งการ (สำหรับการ Generate Emergency Doc.2)'}: FlowRateAdjustmentTemplateInputProps) => {
   const inputPropsTextField = {
     style: {
       color: disabled ? '#464255' : 'inherit'
@@ -53,7 +54,7 @@ const FlowRateAdjustmentTemplateInput = ({register, value, onChange, disabled = 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between pt-4">
-        <div className="py-2 text-[14px] font-semibold text-[#58585A]">การสั่งการ (สำหรับการ Generate Emergency Doc.2)</div>
+        <div className="py-2 text-[14px] font-semibold text-[#58585A]">{title}</div>
       </div>
 
       <div className="gap-2 w-full flex items-center pt-4">

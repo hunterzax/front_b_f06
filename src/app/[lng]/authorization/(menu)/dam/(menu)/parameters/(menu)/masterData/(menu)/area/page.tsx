@@ -761,7 +761,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
               setSrchEntryExit(e.target.value)
               setSrchZone([])
             }}
-            options={entryExitMaster?.data?.map((item: any) => ({
+            options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
               value: item?.id?.toString(),
               label: item.name
             }))}
