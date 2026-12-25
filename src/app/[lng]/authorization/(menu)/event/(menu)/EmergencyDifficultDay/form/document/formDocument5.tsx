@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { convertTimeStringToDate, cutUploadFileName, formatFormDate } from '@/utils/generalFormatter';
+import { convertTimeStringToDate, cutUploadFileName, formatFormDate, resolveMenuPermission, toDayjs } from '@/utils/generalFormatter';
 import dayjs from 'dayjs';
 import { SubmitHandler, useForm } from "react-hook-form";
 import ModalConfirmSave from "@/components/other/modalConfirmSave";
@@ -62,6 +62,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
     const modeDraft = dataOpenDocument?.event_doc_status_id === 1 ? true : false
     
     const isShipper = (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) ? true : false;
+    const userPermission = resolveMenuPermission('Emergency/Difficult Day', userDT);
 
     // const isReadOnly = mode === "view" || mode == 'edit';
     const isReadOnly = modeDraft ? false : (mode === "view" || mode == 'edit');
@@ -132,6 +133,11 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 break;
             case 'edit':
                 text_header = 'แก้ไขเอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง กลับเป็นปกติ (Emergency Doc.3)'
+                break;
+            default: // create
+                setValue('doc_5_input_event_date', formatFormDate(undefined))
+                setValue('hour', toDayjs().format("HH"))
+                setValue('minute', toDayjs().format("mm"))
                 break;
         }
         setHeaderFormText(text_header)
@@ -216,7 +222,8 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
     // #region Confirm Save
     {/* Confirm Save */ }
-    const handleSaveConfirm = async (data?: any) => {
+    const handleSaveConfirm = async (data?: any, event?: any) => {
+        const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
         if (mode == 'create') {
             let hour = data?.hour;
             let minute = data?.minute;
@@ -245,7 +252,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             }
             setdataPDFItem({userDT:userDT, dataOpenDocument: dataOpenDocument, data:[{item:{...data, ...payload_tso_create,}, data: data}], shipperData: shipperData})
 
-            setDataSubmit(payload_tso_create)
+            setDataSubmit(isSaveDraft ? {...payload_tso_create, event_doc_status_id: 1} : payload_tso_create)
             setModaConfirmSave(true)
 
         } else {
@@ -257,7 +264,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 
                 // mode edit tso
                 data_post_na = {
-                    ...data,
+                    ...(isSaveDraft ? {...data, event_doc_status_id: 1} : data),
                     "longdo_dict": watch('longdo_dict'), //สำเนา
                     "doc_5_input_event_date": watch('doc_5_input_event_date') ? dayjs(watch('doc_5_input_event_date')).format("YYYY-MM-DD") : '', //ช่วงเวลาของเหตุการณ์ วันที่
                     "doc_5_input_event_time": timeSubmited, //ช่วงเวลาของเหตุการณ์ เวลา 
@@ -421,9 +428,9 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             // setValue("shipper_id", selectedShippers.length === shipperData.length ? [] : shipperData.map((item: any) => item.id));
 
             // เอาอันที่มีอยู่แล้วออกจาก option 
-            setSelectedShippers(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
-            setSelectedShippersRender(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item));
-            setValue("shipper_id", selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedShippers(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedShippersRender(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item));
+            setValue("shipper_id", selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
         } else {
             setSelectedShippers(value);
             setValue("shipper_id", value);
@@ -461,9 +468,9 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             // setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id));
             // setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item));
             // setValue("shipper_id", selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id));
-            setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item.id));
-            setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item));
-            setValue("shipper_id", selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item));
+            setValue("shipper_id", selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)).map((item: any) => item.id));
         } else {
             setSelectedEmailGroup(value);
             setValue("shipper_id", value);
@@ -515,9 +522,9 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             onSubmit={handleSubmit(handleSaveConfirm)}
             className='bg-white w-full max-w'
         >
-            <div className="flex gap-4 pt-4">
-                <div className="w-[560px]">
-                    <label htmlFor="event_nember" className={labelClass}>
+            <div className="flex w-full min-w-0 items-end gap-4 pt-4 pb-5">
+                <div className="relative min-w-0 flex-1 [&>p]:!absolute [&>p]:left-0 [&>p]:top-full">
+                    <label htmlFor="event_nember" className={`${labelClass} break-words`}>
                         <span className="text-red-500">*</span>
                         {`อ้างอิงจากเอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง (Emergency Doc.1)`}
                     </label>
@@ -534,6 +541,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
                                     const find_doc1_data = refDocData?.find((item: any) => item?.id == e.target.value)
 
+                                    setValue('doc_5_input_ref_doc_at', find_doc1_data?.event_nember ?? "");
                                     setValue("event_date", find_doc1_data?.event_date); // ใส่วันที่จาก doc39
                                     setValue("event_doc_emer_type_id", find_doc1_data?.event_doc_emer_type_id); // ประเภทจาก doc39
                                     setValue("event_doc_emer_gas_tranmiss_id", find_doc1_data?.event_doc_emer_gas_tranmiss_id); // ระบบส่งก๊าซจาก doc39
@@ -585,9 +593,9 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                     // ========================================
 
                                     clearErrors('ref_document')
-                                    if (errors?.ref_document) { clearErrors('ref_document') }
+                                    if (errors.ref_document) { clearErrors('ref_document') }
                                 }}
-                                errors={errors?.ref_document}
+                                errors={errors.ref_document}
                                 errorsText={'Select Emergency Doc.1'}
                                 options={refDocData}
                                 optionsKey={'id'}
@@ -604,7 +612,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
 
 
-                <div className="pb-2 w-[200px]">
+                <div className="relative w-[200px] shrink-0">
                     <label className={labelClass}>
                         <span className="text-red-500">*</span>
                         {`วันที่ออกเอกสาร`}
@@ -624,13 +632,13 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         isError={errors.event_date && !watch("event_date") ? true : false}
                         onChange={(e: any) => { setValue('event_date', formatFormDate(e)), e == undefined && setValue('event_date', null, { shouldValidate: true, shouldDirty: true }); }}
                     />
-                    {errors.event_date && !watch("event_date") && <p className={`${textErrorClass}`}>{'เลือกวันที่'}</p>}
+                    {errors.event_date && !watch("event_date") && <p className={`${textErrorClass} !absolute left-0 top-full`}>{'เลือกวันที่'}</p>}
                 </div>
 
 
 
                 {/* เอกสารเลขที่ */}
-                <div className="w-[300px]">
+                <div className="relative w-[300px] shrink-0">
                     <label htmlFor="event_nember" className={labelClass}><span className="text-red-500">*</span>{`อ้างอิงเอกสารเลขที่`}</label>
 
                     <input
@@ -638,7 +646,8 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         {...register("doc_5_input_ref_doc_at", { required: "กรอกเอกสาร" })}
                         type="text"
                         placeholder="กรอกเอกสาร"
-                        readOnly={isReadOnly}
+                        // readOnly={isReadOnly}
+                        readOnly={true}
                         maxLength={75}
                         onChange={(e) => {
                             if ((e?.target?.value?.length ?? 0) <= 75) {
@@ -647,7 +656,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         }}
                         className={`text-[14px] border-[1px] border-[#DFE4EA]  bg-white ps-[21px] h-[44px] w-full rounded-lg outline-none bg-opacity-100 focus:border-[#00ADEF] ${isReadOnly && '!bg-[#EFECEC]'}`}
                     />
-                    <div className="flex justify-end text-[14px] text-[#B6B6B6] mt-1">
+                    <div className="absolute right-0 top-full mt-1 text-[14px] text-[#B6B6B6]">
                         <span className="text-[13px]">{watch('doc_5_input_ref_doc_at')?.length || 0} / 75</span>
                     </div>
 
@@ -752,7 +761,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                         setValue("hour", e?.target?.value ?? "");
                                         setValue("minute", '00');
                                     }}
-                                    errors={errors?.hour}
+                                    errors={errors.hour}
                                     errorsText={'โปรดระบุชั่วโมง'}
                                     options={map24hour}
                                     optionsKey={'id'}
@@ -775,7 +784,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                     handleChange={(e) => {
                                         setValue("minute", e?.target?.value ?? "");
                                     }}
-                                    errors={errors?.minute}
+                                    errors={errors.minute}
                                     errorsText={'โปรดระบุนาที'}
                                     options={map60mins}
                                     optionsKey={'id'}
@@ -1031,7 +1040,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                 </MenuItem>
                             )}
 
-                            {shipperData
+                            {(Array.isArray(shipperData) ? shipperData : [])
                                 ?.filter((item: any) => !defaultShippersId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option 
                                 ?.sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || "")) // แล้วค่อย sort
                                 ?.map((item: any) => (
@@ -1122,7 +1131,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         >
 
                             <MenuItem value="all" sx={{ fontSize: "14px", color: "#454255" }}>
-                                <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData.length && emailGroupForEventData.length > 0} />
+                                <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData?.length && emailGroupForEventData?.length > 0} />
                                 <ListItemText
                                     primary="Select All"
                                     // sx={{ fontWeight: 'bold' }}
@@ -1132,7 +1141,7 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
                             {emailGroupForEventData
                                 ?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option 
-                                .sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || ""))?.map((item: any) => (
+                                ?.sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || ""))?.map((item: any) => (
                                     <MenuItem
                                         key={item.id}
                                         value={item.id}
@@ -1292,14 +1301,24 @@ const FormDocument5: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
                 return (
                     <div className="flex justify-end pt-8">
-                        {mode !== 'view' && !shouldHideButton && (
+                        {(mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                            <button
+                                type="submit"
+                                name="save-draft"
+                                className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                disabled={modeDraft ? false : (isShipper ? false : !!trickerEdit)}
+                            >
+                                Save Draft
+                            </button>
+                        )}
+                        {mode !== 'view' && mode !== 'create' && !shouldHideButton && userPermission?.f_approved && (
                             <button
                                 type="submit"
                                 className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
                                 // disabled={false}
                                 disabled={modeDraft ? false : (isShipper ? false : !!trickerEdit)}
                             >
-                                {mode === 'create' ? 'Save Darft' : modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
+                                {modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
                             </button>
                         )}
                     </div>

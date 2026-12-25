@@ -117,6 +117,7 @@ const DetailPage: React.FC<any> = ({tableData, modeView, dayOfWeek, setDetailOpe
                           userPermission={userPermission}
                           subTabIndexview={subTabIndexview}
                           gasDay={tabIndex == 0 ? tableData?.gas_day_text || tableData?.gas_day : tabIndex === 2 && subTabIndex < 7 ? dayjs(tableData?.gas_day, 'DD/MM/YYYY').add(subTabIndex, 'day').format('DD/MM/YYYY') : dayjs(tableData?.gas_day, 'DD/MM/YYYY').format('DD/MM/YYYY')}
+                          gDay={tabIndex == 0 ? tableData?.gas_day_text || tableData?.gas_day : tabIndex === 2 && subTabIndex < 7 ? dayjs(tableData?.gas_day, 'DD/MM/YYYY').add(subTabIndex, 'day').format('DD/MM/YYYY') : dayjs(tableData?.gas_day, 'DD/MM/YYYY').format('DD/MM/YYYY')}
                         />
                       )
                   }

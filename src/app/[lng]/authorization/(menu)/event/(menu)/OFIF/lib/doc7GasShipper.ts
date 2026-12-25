@@ -86,13 +86,13 @@ export type Doc7ExtraBlockFormValue = {
     serverId?: unknown;
 };
 
-export function emptyDoc7ExtraBlock(): Doc7ExtraBlockFormValue {
+export function emptyDoc7ExtraBlock(valueTemplateString?: string): Doc7ExtraBlockFormValue {
     return {
         ir: "",
         io: "",
         area: "",
         nom_point: "",
-        nom_value_mmscfh: "",
+        nom_value_mmscfh: valueTemplateString || "",
         gas_command: "",
         gas_more: "",
         shipper: [],

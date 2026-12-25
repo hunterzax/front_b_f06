@@ -322,7 +322,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                         type="select-multi-checkbox"
                         value={srchEntryExit}
                         onChange={(e) => setSrchEntryExit(e.target.value)}
-                        options={entryExitMaster?.data?.map((item: any) => ({
+                        options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                             value: item?.id?.toString(),
                             label: item.name
                         }))}

@@ -770,15 +770,16 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
 
     useEffect(() => {
+        const areaMasterData_ = (Array.isArray(areaMaster?.data) ? areaMaster?.data : [])
         switch (tabIndex) {
             case 0:
                 // long term
-                setAreaMasterData(areaMaster?.data?.filter((area: any) =>
+                setAreaMasterData(areaMasterData_.filter((area: any) =>
                     filterDataLongTerm.some((data: any) => data.area.id === area.id)
                 ))
                 break;
             case 1:
-                let filter_area_med = areaMaster?.data?.filter((area: any) =>
+                let filter_area_med = areaMasterData_.filter((area: any) =>
                     dataMedTermOriginal?.some((data: any) =>
                         data?.data?.some((entry: any) => entry?.area?.id === area?.id)
                     )
@@ -787,7 +788,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 break;
             case 2:
                 // short term
-                let filter_area_short = areaMaster?.data?.filter((area: any) =>
+                let filter_area_short = areaMasterData_.filter((area: any) =>
                     dataShortTerm?.some((data: any) =>
                         data?.data?.some((entry: any) => entry?.area?.id === area?.id)
                     )
@@ -1105,7 +1106,9 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     <div className="grid grid-cols-2 gap-4 pt-2 pb-2">
                         {/* CHART 1 MAIN */}
                         <div className="col-span-2 w-full h-auto border rounded-[10px] shadow-sm p-2">
+                            <div className="pt-2 px-2">
                             {subTab}
+                            </div>
                             <div className="flex justify-between w-full">
                                 <div className="py-[15px] pl-5 ">
                                     <h2 className="text-[16px] font-bold text-[#58585A] ">{`Long term`}</h2>
@@ -1143,7 +1146,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                     type="select"
                                     value={srchEntryExit}
                                     onChange={(e) => setSrchEntryExit(e.target.value)}
-                                    options={entryExitMaster?.data?.map((item: any) => ({
+                                    options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                                         value: item.id,
                                         label: item.name
                                     }))}
@@ -1155,8 +1158,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                     type="select-multi-checkbox"
                                     value={srchArea}
                                     onChange={(e) => setSrchArea(e.target.value)}
-                                    options={areaMasterData
-                                        ?.filter((item: any) => srchEntryExit === '' || item.entry_exit_id === srchEntryExit)
+                                    options={(Array.isArray(areaMasterData) ? areaMasterData : []).filter((item: any) => srchEntryExit === '' || item.entry_exit_id === srchEntryExit)
                                         .map((item: any) => ({
                                             value: item.name,
                                             label: item.name,
@@ -1216,7 +1218,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                             <div className="w-full h-full ">
                                 {
                                     isLoading ?
-                                        dataMedTerm.length > 0 ?
+                                        (dataMedTerm.length > 0 || (dataMedTerm.length == 0 && filterDataMedTermEach.length > 0)) ?
                                             <ChartMediumTermAll
                                                 areaMasterDataFilter={areaMasterData}
                                                 dataChart={dataMedTerm}
@@ -1232,7 +1234,10 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                                 filterList={filterList}
                                                 subTabComponent={subTab}
                                             />
-                                            : <NodataTable />
+                                            : <div className={`h-[560px] overflow-hidden block rounded-t-md relative z-1 p-2`} >
+                                                {subTab}
+                                                <NodataTable />
+                                            </div>
                                         :
                                         <ChartSkeleton />
                                 }

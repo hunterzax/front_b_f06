@@ -1324,9 +1324,26 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
 
         let resData = []
-        const response: any = await getService(`/master/allocation/allocation-report?start_date=${start_date}&end_date=${end_date}&skip=0&limit=0&tab=${tabIndex == 0 ? '1' : '2'}`);
+        const reportResponse: any = await getService(`/master/allocation/allocation-report?start_date=${start_date}&end_date=${end_date}&is_last_version=${watch('last_version')}&skip=0&limit=0&tab=${tabIndex == 0 ? '1' : '2'}`);
 
-        if(response && Array.isArray(response) && response.length > 0) {
+        if(reportResponse && Array.isArray(reportResponse) && reportResponse.length > 0) {
+            let filterdByExecuteTimestamp = []
+            if(`${watch('last_version')}`.trim().toLowerCase() == 'false') {
+                if(srchVersion && Array.isArray(srchVersion) && srchVersion.length > 0) {
+                    filterdByExecuteTimestamp = reportResponse.filter(item => srchVersion.includes(item.execute_timestamp))
+                }
+                else if (srchGenerateFrom || srchGenerateTo) {
+                    filterdByExecuteTimestamp= filterGenerate(reportResponse, srchGenerateFrom, srchGenerateTo)
+                }
+                else{
+                    filterdByExecuteTimestamp = reportResponse
+                }
+            }
+            else{
+                filterdByExecuteTimestamp = reportResponse
+            }
+            const response = filterdByExecuteTimestamp
+
             // ปั้น data add shipper
             const updatedDataDaily = addShipperToData(response)
     
@@ -1354,7 +1371,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             return f !== "Comment";
         }) || [];
       
-        let url = `/master/allocation/allocation-report-view?skip=0&limit=0&tab=${tabIndex == 0 ? '1' : '2'}`
+        let url = `/master/allocation/allocation-report-view?skip=0&limit=0&is_last_version=${watch('last_version')}&tab=${tabIndex == 0 ? '1' : '2'}`
         // หาวันที่ gas_day น้อยที่สุดและมากที่สุดของ resData
         let minGasDay: string | null = null;
         let maxGasDay: string | null = null;
@@ -1390,6 +1407,15 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             subSheetResData = []
         }
 
+
+        if(`${watch('last_version')}`.trim().toLowerCase() == 'false') {
+            if(srchVersion && Array.isArray(srchVersion) && srchVersion.length > 0) {
+                subSheetResData = subSheetResData.filter(item => srchVersion.includes(item.execute_timestamp))
+            }
+            else if (srchGenerateFrom || srchGenerateTo) {
+                subSheetResData= filterGenerate(subSheetResData, srchGenerateFrom, srchGenerateTo)
+            }
+        }
 
         const mainResultM = Array.from(
             new Set(resData.map((data: any) => data.group?.id_name || ''))

@@ -369,9 +369,9 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             // setValue("shipper_id", selectedShippers.length === shipperData.length ? [] : shipperData.map((item: any) => item.id));
 
             // เอาอันที่มีอยู่แล้วออกจาก option 
-            setSelectedShippers(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
-            setSelectedShippersRender(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item));
-            setValue("shipper_id", selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedShippers(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
+            setSelectedShippersRender(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item));
+            setValue("shipper_id", selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id));
         } else {
             setSelectedShippers(value);
             setValue("shipper_id", value);
@@ -396,9 +396,9 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
         const value = event.target.value;
 
         if (value.includes("all")) {
-            setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id));
-            setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item));
-            setValue("shipper_id", selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id));
+            setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id));
+            setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item));
+            setValue("shipper_id", selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id));
         } else {
             setSelectedEmailGroup(value);
             setValue("shipper_id", value);
@@ -1168,7 +1168,7 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         >
                             {!isShipper && (
                                 <MenuItem value="all">
-                                    <Checkbox checked={selectedShippers.length === shipperData.length && shipperData.length > 0} />
+                                    <Checkbox checked={selectedShippers.length === shipperData?.length && shipperData?.length > 0} />
                                     <ListItemText
                                         primary="Select All"
                                         // sx={{ fontWeight: 'bold' }}
@@ -1177,7 +1177,7 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                 </MenuItem>
                             )}
 
-                            {shipperData
+                            {(Array.isArray(shipperData) ? shipperData : [])
                                 ?.filter((item: any) => !defaultShippersId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option 
                                 ?.sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || "")) // แล้วค่อย sort
                                 ?.map((item: any) => (
@@ -1268,7 +1268,7 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         >
 
                             <MenuItem value="all" sx={{ fontSize: "14px", color: "#454255" }}>
-                                <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData.length && emailGroupForEventData.length > 0} />
+                                <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData?.length && emailGroupForEventData?.length > 0} />
                                 <ListItemText
                                     primary="Select All"
                                     // sx={{ fontWeight: 'bold' }}
@@ -1278,7 +1278,7 @@ const FormDocument4: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
                             {emailGroupForEventData
                                 ?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option 
-                                .sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || ""))?.map((item: any) => (
+                                ?.sort((a: any, b: any) => (a?.name || "").localeCompare(b?.name || ""))?.map((item: any) => (
                                     <MenuItem
                                         key={item.id}
                                         value={item.id}

@@ -16,7 +16,6 @@ import {
   formatMonthY,
   formatNumber,
   formatNumberThreeDecimal,
-  generateNext24Months,
   getEarliestFirstDay,
   mergeDataSetsByLabel,
 } from "@/utils/generalFormatter";
@@ -95,24 +94,48 @@ const ChartMedEachShipper: React.FC<TableProps> = ({
     return reducedDataAll;
   };
 
-  let labels;
-  // const dataMonths = dataChart?.data?.[0]?.month;
-  // if (dataMonths?.length) {
-  //   labels = formatMonthX(dataMonths);
-  // } else 
-  if (srchStartYearMedTerm) {
-    labels = generateNext24Months(srchStartYearMedTerm);
+  // วางจุดตามชื่อเดือน ไม่ใช้ลำดับ index ของ value
+  // เดิม label มาจาก generateNext24Months ซึ่งใช้ Date.getMonth() ของเครื่อง
+  // แล้ววาด item.value ทั้งก้อนทับ label นั้น เครื่อง UTC จึงเลื่อนค่าไปคนละเดือนกับเครื่อง Asia/Bangkok
+  // ตอนนี้ถ้าข้อมูลถูกจัดแกน 24 เดือนมาแล้ว (สตริง DD/MM/YYYY) ให้ใช้แกนนั้นเป็น label
+  // ถ้ายังไม่มี ให้สร้าง 24 เดือนจากเดือนที่เลือก หรือต้นเดือนปัจจุบัน โดยล็อก Asia/Bangkok
+  // แต่ละจุดหา month ที่ formatMonth ตรงกับ label แล้วหยิบ value ช่องนั้น
+  // ไม่เจอเดือน หรือค่าเป็น null จะได้ null เพื่อให้ spanGaps ตัดเส้นเหมือนเดิม
+  const seriesList = dataChart?.data || [];
+  const alignedMonths = seriesList.find(
+    (item: any) =>
+      Array.isArray(item?.month) &&
+      item.month.length === 24 &&
+      item.month.every((m: any) => typeof m === "string" && m.includes("/")),
+  )?.month as string[] | undefined;
+
+  let labels: string[];
+  if (alignedMonths) {
+    labels = alignedMonths
+      .map((m) => formatMonth(m))
+      .filter((label): label is string => Boolean(label));
   } else {
-    // labels = formatMonthY(dataAll);
-    labels = generateNext24Months(dayjs().startOf('month').toDate());
+    const anchor = (srchStartYearMedTerm ? dayjs(srchStartYearMedTerm) : dayjs())
+      .tz("Asia/Bangkok")
+      .startOf("month");
+    labels = Array.from({ length: 24 }, (_, i) =>
+      formatMonth(anchor.add(i, "month").format("DD/MM/YYYY")),
+    ).filter((label): label is string => Boolean(label));
   }
 
-  const datasets = (dataChart?.data || [])?.map((item: any) => {
-    // const areaData = areaMaster?.data.find((d: any) => d.name === item?.name);
+  const datasets = seriesList.map((item: any) => {
+    const months: any[] = Array.isArray(item?.month) ? item.month : [];
+    const values: any[] = Array.isArray(item?.value) ? item.value : [];
+    const data = labels.map((label) => {
+      const monthIndex = months.findIndex((m) => formatMonth(m) === label);
+      if (monthIndex < 0) return null;
+      const val = values[monthIndex];
+      if (val === null || val === undefined) return null;
+      return val;
+    });
     return {
-      // label: item.nomination_point,
       label: item?.area?.name,
-      data: item?.value, // Values
+      data,
       borderColor: item?.area?.color, // Line color
       // backgroundColor: item.area.color + "66", // Transparent color
       backgroundColor: item?.area?.color, // Transparent color

@@ -242,7 +242,12 @@ const ViewPage: React.FC<any> = ({userPermission, tableData, setViewOpen, tabInd
                       {
                         tabIndex: tabIndex,
                         subTabIndex: subTabIndex < 7 ? subTabIndex : subTabIndexview,
-                        tableData: tableData
+                        tableData: tableData,
+                        gDay: tabIndex === 2 && sortedData?.gas_day_text && subTabIndex < 7
+                          ? dayjs(sortedData?.gas_day_text, 'DD/MM/YYYY').add(subTabIndex, 'day').format('DD/MM/YYYY')
+                          : tabIndex < 2 || subTabIndex < 7
+                            ? sortedData?.gas_day_text
+                            : dayjs(sortedData?.gas_day_text, 'DD/MM/YYYY').add(subTabIndexview, 'day').format('DD/MM/YYYY')
                       }
                     )
                   }

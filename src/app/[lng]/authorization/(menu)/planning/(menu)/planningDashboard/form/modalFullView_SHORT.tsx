@@ -1310,7 +1310,7 @@ const ModalFullViewShort: React.FC<FormExampleProps> = ({open, onClose, data, da
                    */
                   setSrchArea([])
                 }}
-                options={entryExitMaster?.data?.map((item: any) => ({
+                options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                   value: item.id,
 
                   label: item.name

@@ -582,7 +582,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
           setModalErrorOpen(true);
         } else {
           setMdReasonView(false);
-          setModalMsg("Your Change has been saved.");
+          setModalMsg("Your Change have been saved.");
           setModalSuccessOpen(true);
         }
         break;

@@ -324,7 +324,7 @@ const ModalAction: React.FC<FormExampleProps> = ({
                                                 }}
                                             >
                                                 {
-                                                    nominationTypeMaster?.map((item: any) => {
+                                                    (Array.isArray(nominationTypeMaster) ? nominationTypeMaster : []).map((item: any) => {
                                                         return (
                                                             <MenuItem key={item.id} value={item.id}>
                                                                 {/* {item.name} */}

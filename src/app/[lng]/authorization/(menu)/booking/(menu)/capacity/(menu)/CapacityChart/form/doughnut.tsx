@@ -35,7 +35,7 @@ const ChartWithCustomLegend: React.FC<any> = ({ contractId, setcontractId, dataD
                 setSrchShipper(userDT?.account_manage?.[0]?.group?.id)
             }
             //
-            const idsArray = shipperGroupData?.data?.map((item: any) => item.id);
+            const idsArray = (Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => item.id);
             let filter_string = `${userDT?.account_manage?.[0]?.user_type_id == 1 || userDT?.account_manage?.[0]?.user_type_id == 2 ? idsArray : userDT?.account_manage?.[0]?.group_id}` // ถ้าเป็น TSO เอา id shipper ทั้งหมดมาแสดง ถ้าเป็น shipper เอาแค่ของตัวเอง
             const response_donut: any = await getService(`/master/capacity-dashboard/status-process?id=[${filter_string}]`);
             let filteredMainData: any

@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from 'react'
-import {convertTimeStringToDate, cutUploadFileName, formatDateNoTime, formatFormDate, generateUserPermission} from '@/utils/generalFormatter'
+import {convertTimeStringToDate, cutUploadFileName, formatDateNoTime, formatFormDate, generateUserPermission, resolveMenuPermission} from '@/utils/generalFormatter'
 import dayjs from 'dayjs'
 import {Controller, SubmitHandler, useForm} from 'react-hook-form'
 import ModalConfirmSave from '@/components/other/modalConfirmSave'
@@ -39,6 +39,7 @@ const textErrorClass = 'text-red-500 text-[14px] '
 const selectboxClass = 'flex w-full h-[44px] p-1 ps-1 pe-2 !rounded-lg text-gray-900 block outline-none'
 
 const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, mode, data, onSubmit, setIsOpenDocument, dataOpenDocument, modeOpenDocument, userDT, shipperData, emailGroupForEventData, refDocData}) => {
+  const userPermission = resolveMenuPermission('Off-spec Gas', userDT)
   const [dataPDFItem, setdataPDFItem] = useState<any>(null)
 
   const {
@@ -62,17 +63,23 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   const [headerFormText, setHeaderFormText] = useState('')
   const [fileNameEditText, setFileNameEditText] = useState('') // เอาไว้แสดงชื่อไฟล์ตอนเข้ามา view หรือ edit
   const [fileNameEditTextUrl, setFileNameEditUrl] = useState('') // url ไฟล์ เอาไว้กดโหลดตอนเข้ามา view หรือ edit
+  const [fileNameFromShipperEditText, setFileNameFromShipperEditText] = useState('') // เอาไว้แสดงชื่อไฟล์ตอนเข้ามา view หรือ edit
+  const [fileNameFromShipperEditTextUrl, setFileNameFromShipperEditTextUrl] = useState('') // url ไฟล์ เอาไว้กดโหลดตอนเข้ามา view หรือ edit
   const [documentId, setDocumentId] = useState('') // ID ของ Document 2
-  const shipperCreateDraft = (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) && dataOpenDocument?.event_doc_status_id === 1 && mode == 'edit'
+  const isShipper = userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4
+  const shipperCreateDraft = isShipper && dataOpenDocument?.event_doc_status_id === 1 && mode == 'edit'
   const tsoCreateDraft = (userDT?.account_manage?.[0]?.user_type_id === 2 || userDT?.account_manage?.[0]?.user_type_id === 1) && dataOpenDocument?.event_doc_status_id === 1 && mode == 'edit'
 
   const isReadOnly = modeTemplate ? mode === 'view' : shipperCreateDraft || tsoCreateDraft ? false : mode === 'view' || mode == 'edit'
+  const tsoHasSubmittedDoc3 = dataOpenDocument?.event_document_action?.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && action.event_doc_status_id == 2)
+  const isTsoProviderDateReadOnly = !(mode == 'create' || (mode == 'edit' && (dataOpenDocument?.event_doc_status_id == 1 || (!isShipper && !tsoHasSubmittedDoc3))))
   const [dataTable, setDataTable] = useState<any>([])
 
   const [isTsoEdited, setIsTsoEdited] = useState<boolean>(false) // Edit : ถ้าไม่มีข้อมูลอะไร update ให้ disable ปุ่ม save ไว้ https://app.clickup.com/t/86eupj5ug
 
   const [jangDoi, setJangDoi] = useState<any>('') // ชื่อคนแจ้งโดย
   const [shipperCompanyName, setShipperCompanyName] = useState<any>('') // shipper company name
+  const [displayZone, setDisplayZone] = useState<{zone_ck: any; zone_other: any}>({zone_ck: null, zone_other: null}) // แสดงผลอย่างเดียว ไม่เข้าฟอร์มและไม่ส่ง API
 
   const [defaultShippersRender, setDefaultShippersRender] = useState<any[]>([]) // SELECT SHIPPER สำหรับ mode edit ที่ไม่ให้ลบของเก่า
   const [defaultShippersId, setDefaultShippersId] = useState<any[]>([]) // SELECT SHIPPER สำหรับ mode edit ที่ไม่ให้ลบของเก่า
@@ -127,7 +134,16 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
     const res_def_doc_2: any = await getService(`/master/event/offspec-gas/doc3/ref-doc-use-all`)
     const find_doc_data = res_def_doc_2?.find((item: any) => item?.event_nember == dataOpenDocument?.event_runnumber?.event_nember)
     const checkDoc2 = !(!!(find_doc_data?.event_document || [])?.find((f: any) => f?.event_doc_master_id === 2 && f?.event_doc_status_id !== 1) && userDT?.account_manage?.[0]?.user_type_id != 3 && userDT?.account_manage?.[0]?.user_type_id != 4)
+    const dataOpenDocumentEventDocumentAction = dataOpenDocument?.event_document_action || []
+    const isTsoSubmit = dataOpenDocumentEventDocumentAction.some((action: any) => action.event_doc_status_id == 2 && (action.user_type_id == 1 || action.user_type_id == 2))
+    const isShipperSubmit = dataOpenDocumentEventDocumentAction.some((action: any) => action.event_doc_status_id == 2 && (action.user_type_id == 3 || action.user_type_id == 4))
+    const isShipperAcknowledge = dataOpenDocumentEventDocumentAction.some((action: any) => action.event_doc_status_id == 5 && (action.user_type_id == 3 || action.user_type_id == 4))
+    if(isTsoSubmit && isShipperSubmit && !isShipperAcknowledge){
+      setflagAck(false)
+    }
+    else{
     setflagAck(checkDoc2)
+    }
   }
 
   const [eventTemplateSelect, setEventTemplateSelect] = useState([])
@@ -191,6 +207,10 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
         setValue('event_date', dataOpenDocument?.event_date)
         setValue('longdo_dict', dataOpenDocument?.longdo_dict)
+        setDisplayZone({
+          zone_ck: dataOpenDocument?.event_runnumber?.zone_ck ?? null,
+          zone_other: dataOpenDocument?.event_runnumber?.zone_other ?? null
+        })
 
         // set ข้อมูลแจ้งโดยและ shipper company name
         let jang_doi = dataOpenDocument?.create_by_account?.first_name + ' ' + dataOpenDocument?.create_by_account?.last_name
@@ -247,8 +267,26 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
         setValue('event_doc_status_id', dataOpenDocument?.event_doc_status_id == 3 ? 'accepted' : dataOpenDocument?.event_doc_status_id == 4 ? 'rejected' : dataOpenDocument?.event_doc_status_id == 5 ? 'acknowledge' : '')
 
-        setFileNameEditText(dataOpenDocument?.event_document_file?.length > 0 ? cutUploadFileName(dataOpenDocument?.event_document_file[0]?.url) : '') // File Name
-        setFileNameEditUrl(dataOpenDocument?.event_document_file?.length > 0 ? dataOpenDocument?.event_document_file[0]?.url : '') // File URL
+        const tsoFile = (dataOpenDocument?.event_document_file || []).filter((item: any) => item?.create_by_account?.account_manage?.[0]?.user_type_id == 1 || item?.create_by_account?.account_manage?.[0]?.user_type_id == 2)
+        const shipperFile = (dataOpenDocument?.event_document_file || []).filter((item: any) => item?.create_by_account?.account_manage?.[0]?.user_type_id == 3 || item?.create_by_account?.account_manage?.[0]?.user_type_id == 4)
+
+        const tsoFileUrl = tsoFile.length > 0 ? tsoFile[0].url : ''
+        const tsoFileName = tsoFile.length > 0 ? cutUploadFileName(tsoFileUrl) : ''
+        setFileNameEditText(tsoFileName) // File Name
+        setFileNameEditUrl(tsoFileUrl) // File URL
+        if(tsoFileName){
+          setFileName(tsoFileName)
+          // setFileUrl(tsoFileUrl)
+        }
+
+        const shipperFileUrl = shipperFile.length > 0 ? shipperFile[0].url : ''
+        const shipperFileName = shipperFile.length > 0 ? cutUploadFileName(shipperFileUrl) : ''
+        setFileNameFromShipperEditText(shipperFileName) // File Name
+        setFileNameFromShipperEditTextUrl(shipperFileUrl) // File URL
+        if(shipperFileName){
+          setFileFromShipperName(shipperFileName)
+          // setFileFromShipperUrl(shipperFileUrl)
+        }
 
         if(modeOpenDocument == 'edit' && (shipperCreateDraft || tsoCreateDraft)){
           eventTemplateDoc()
@@ -264,10 +302,11 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   {
     /* Confirm Save */
   }
-  const handleSaveConfirm = async (data?: any) => {
+  const handleSaveConfirm = async (data?: any, event?: any) => {
+    const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
     if (modeTemplate) {
       console.log('data : ', data)
-      if (mode == 'create') {
+      // if (mode == 'create') {
         setDataSubmit({
           template_name: data?.template_name,
           longdo_dict: data?.longdo_dict, //สำเนา
@@ -280,20 +319,20 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           doc3_input_shipper_time_event_summary: data?.doc3_input_shipper_time_event_summary ? data?.doc3_input_shipper_time_event_summary : '' // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ สรุปการแก้ไข
         })
         setModaConfirmSave(true)
-      } else {
-        setDataSubmit({
-          template_name: data?.template_name,
-          longdo_dict: data?.longdo_dict, //สำเนา
+      // } else {
+      //   setDataSubmit({
+      //     template_name: data?.template_name,
+      //     longdo_dict: data?.longdo_dict, //สำเนา
 
-          doc3_input_shipper_down_date: watch('doc3_input_shipper_down_date') ? dayjs(watch('doc3_input_shipper_down_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ลงวันที่
-          doc3_input_shipper_time_event_start_date: watch('doc3_input_shipper_time_event_start_date') ? dayjs(watch('doc3_input_shipper_time_event_start_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม วัน
-          doc3_input_shipper_time_event_start_time: data?.doc3_input_shipper_time_event_start_time ? dayjs(data?.doc3_input_shipper_time_event_start_time).format('HH:mm') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม เวลา
-          doc3_input_shipper_time_event_end_date: watch('doc3_input_shipper_time_event_end_date') ? dayjs(watch('doc3_input_shipper_time_event_end_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง วัน
-          doc3_input_shipper_time_event_end_time: data?.doc3_input_shipper_time_event_end_time ? dayjs(data?.doc3_input_shipper_time_event_end_time).format('HH:mm') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง เวลา
-          doc3_input_shipper_time_event_summary: data?.doc3_input_shipper_time_event_summary ? data?.doc3_input_shipper_time_event_summary : '' // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ สรุปการแก้ไข
-        })
-        setModaConfirmSave(true)
-      }
+      //     doc3_input_shipper_down_date: watch('doc3_input_shipper_down_date') ? dayjs(watch('doc3_input_shipper_down_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ลงวันที่
+      //     doc3_input_shipper_time_event_start_date: watch('doc3_input_shipper_time_event_start_date') ? dayjs(watch('doc3_input_shipper_time_event_start_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม วัน
+      //     doc3_input_shipper_time_event_start_time: data?.doc3_input_shipper_time_event_start_time ? dayjs(data?.doc3_input_shipper_time_event_start_time).format('HH:mm') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม เวลา
+      //     doc3_input_shipper_time_event_end_date: watch('doc3_input_shipper_time_event_end_date') ? dayjs(watch('doc3_input_shipper_time_event_end_date')).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง วัน
+      //     doc3_input_shipper_time_event_end_time: data?.doc3_input_shipper_time_event_end_time ? dayjs(data?.doc3_input_shipper_time_event_end_time).format('HH:mm') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง เวลา
+      //     doc3_input_shipper_time_event_summary: data?.doc3_input_shipper_time_event_summary ? data?.doc3_input_shipper_time_event_summary : '' // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ สรุปการแก้ไข
+      //   })
+      //   setModaConfirmSave(true)
+      // }
     } else {
       if (mode == 'create') {
         const tso_or_shipper_create = {
@@ -317,20 +356,76 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           doc3_input_tso_disapeared_time: data?.doc3_input_tso_disapeared_time ? dayjs(data?.doc3_input_tso_disapeared_time).format('HH:mm') : '', // (shipper สร้างส่ง null) doc3 ผู้ให้ โดยก๊าซที่ไม่อยู่ในกำหนด TSO Code ได้หมดไปจากระบบก๊าซฯ เมื่อวันที่ เวลา
 
           file: fileUrl !== '' ? [fileUrl] : [], //(shipper สร้างส่ง [])
+          ...(isShipper && fileFromShipperUrl ? {fileFromShipper: [fileFromShipperUrl]} : {}),
           shipper: selectedShippers, // (shipper สร้างส่ง [])
           email_event_for_shipper: selectedEmailGroup, //(shipper สร้างส่ง [])
           cc_email: emailGroup //(shipper สร้างส่ง [])
         }
 
-        setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...tso_or_shipper_create}, data: data}], shipperData: shipperData})
+        setdataPDFItem({
+          userDT: userDT,
+          dataOpenDocument: dataOpenDocument,
+          data: [
+            {
+              item: {
+                ...data,
+                ...tso_or_shipper_create,
+                ...(isShipper ? {shipper: [userDT?.account_manage?.[0]?.group_id]} : {})
+              },
+              data: data
+            }
+          ],
+          shipperData: shipperData
+        })
 
-        setDataSubmit(tso_or_shipper_create)
+        setDataSubmit(isSaveDraft ? {...tso_or_shipper_create, event_doc_status_id: 1} : tso_or_shipper_create)
         setModaConfirmSave(true)
       } else {
         // EDIT
+        let doc3_input_shipper_time_event_start_time = ''
+        let doc3_input_shipper_time_event_end_time = ''
+        let doc3_input_tso_disapeared_time = ''
+        if(dataOpenDocument?.doc3_input_shipper_time_event_start_time){
+          const startTimeJs = dayjs(dataOpenDocument?.doc3_input_shipper_time_event_start_time)
+          if(startTimeJs.isValid()){
+            doc3_input_shipper_time_event_start_time = startTimeJs.format('HH:mm')
+          }
+          else{
+            doc3_input_shipper_time_event_start_time = dataOpenDocument?.doc3_input_shipper_time_event_start_time
+          }
+        }
+        
+        if(dataOpenDocument?.doc3_input_shipper_time_event_end_time){
+          const endTimeJs = dayjs(dataOpenDocument?.doc3_input_shipper_time_event_end_time)
+          if(endTimeJs.isValid()){
+            doc3_input_shipper_time_event_end_time = endTimeJs.format('HH:mm')
+          }
+          else{
+            doc3_input_shipper_time_event_end_time = dataOpenDocument?.doc3_input_shipper_time_event_end_time
+          }
+        }
+
+        if(watch('doc3_input_tso_disapeared_time')){
+          const timeJs = dayjs(watch('doc3_input_tso_disapeared_time'))
+          if(timeJs.isValid()){
+            doc3_input_tso_disapeared_time = timeJs.format('HH:mm')
+          }
+          else{
+            doc3_input_tso_disapeared_time = watch('doc3_input_tso_disapeared_time')
+          }
+        }
+        else if(dataOpenDocument?.doc3_input_tso_disapeared_time){
+          const timeJs = dayjs(dataOpenDocument?.doc3_input_tso_disapeared_time)
+          if(timeJs.isValid()){
+            doc3_input_tso_disapeared_time = timeJs.format('HH:mm')
+          }
+          else{
+            doc3_input_tso_disapeared_time = dataOpenDocument?.doc3_input_tso_disapeared_time
+          }
+        }
 
         let data_post_na: any = {}
-        if (userDT?.account_manage?.[0]?.user_type_id !== 3 && userDT?.account_manage?.[0]?.user_type_id !== 4) {
+        if (!isShipper) {
           data_post_na = {
             document_id: documentId, // เอาไว้ใช้เส้น put master/event/offspec-gas/doc3/${id}
 
@@ -345,31 +440,55 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             doc3_input_shipper_doc_quality: dataOpenDocument?.doc3_input_shipper_doc_quality, // doc3 ผู้ใช้ เอกสารแจ้งเตือนคุณภาพ
             doc3_input_shipper_down_date: dataOpenDocument?.doc3_input_shipper_down_date ? dayjs(dataOpenDocument?.doc3_input_shipper_down_date).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ลงวันที่
             doc3_input_shipper_time_event_start_date: dataOpenDocument?.doc3_input_shipper_time_event_start_date ? dayjs(dataOpenDocument?.doc3_input_shipper_time_event_start_date).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม วัน
-            doc3_input_shipper_time_event_start_time: dataOpenDocument?.doc3_input_shipper_time_event_start_time, // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม เวลา
+            doc3_input_shipper_time_event_start_time: doc3_input_shipper_time_event_start_time, // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ เริ่ม เวลา
             doc3_input_shipper_time_event_end_date: dataOpenDocument?.doc3_input_shipper_time_event_end_date ? dayjs(dataOpenDocument?.doc3_input_shipper_time_event_end_date).format('YYYY-MM-DD') : '', // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง วัน
-            doc3_input_shipper_time_event_end_time: dataOpenDocument?.doc3_input_shipper_time_event_end_time, // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง เวลา
+            doc3_input_shipper_time_event_end_time: doc3_input_shipper_time_event_end_time, // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ ถึง เวลา
             doc3_input_shipper_time_event_summary: dataOpenDocument?.doc3_input_shipper_time_event_summary, // doc3 ผู้ใช้ ช่วงเวลาของเหตุการณ์ สรุปการแก้ไข
 
             doc3_input_tso_doc_number: watch('doc3_input_tso_doc_number') ? watch('doc3_input_tso_doc_number') : dataOpenDocument?.doc3_input_tso_doc_number, // (shipper สร้างส่ง null) doc3 ผู้ให้ เอกสารเลขที่
             doc3_input_tso_down_date: watch('doc3_input_tso_down_date') ? dayjs(watch('doc3_input_tso_down_date')).format('YYYY-MM-DD') : dataOpenDocument?.doc3_input_tso_down_date ? dayjs(dataOpenDocument?.doc3_input_tso_down_date).format('YYYY-MM-DD') : '', // (shipper สร้างส่ง null) doc3 ผู้ให้ ลงวันที่
             doc3_input_tso_disapeared_date: watch('doc3_input_tso_disapeared_date') ? dayjs(watch('doc3_input_tso_disapeared_date')).format('YYYY-MM-DD') : dataOpenDocument?.doc3_input_tso_disapeared_date ? dayjs(dataOpenDocument?.doc3_input_tso_disapeared_date).format('YYYY-MM-DD') : '', // (shipper สร้างส่ง null) doc3 ผู้ให้ โดยก๊าซที่ไม่อยู่ในกำหนด TSO Code ได้หมดไปจากระบบก๊าซฯ เมื่อวันที่ วัน
-            doc3_input_tso_disapeared_time: watch('doc3_input_tso_disapeared_time') ? dayjs(watch('doc3_input_tso_disapeared_time')).format('HH:mm') : dataOpenDocument?.doc3_input_tso_disapeared_time, // (shipper สร้างส่ง null) doc3 ผู้ให้ โดยก๊าซที่ไม่อยู่ในกำหนด TSO Code ได้หมดไปจากระบบก๊าซฯ เมื่อวันที่ เวลา
+            doc3_input_tso_disapeared_time: doc3_input_tso_disapeared_time, // (shipper สร้างส่ง null) doc3 ผู้ให้ โดยก๊าซที่ไม่อยู่ในกำหนด TSO Code ได้หมดไปจากระบบก๊าซฯ เมื่อวันที่ เวลา
 
             file: fileUrl !== '' ? [fileUrl] : fileNameEditTextUrl !== '' ? [fileNameEditTextUrl] : [], // ส่งมาแค่ 1 ถ้า หน้าบ้านอัพโหลด ส่าง url ใหม่ ถ้าไม่อัพส่ง url เก่ามา
             shipper: Array.from(new Set([...selectedShippers, ...defaultShippersId])), // (shipper สร้างส่ง [])
             email_event_for_shipper: Array.from(new Set([...selectedEmailGroup, ...defaultEmailGrouId])), //(shipper สร้างส่ง [])
             cc_email: Array.from(new Set([...emailGroup, ...defaultCcEmailRender])), //(shipper สร้างส่ง [])
-            event_doc_status_id: flagAck ? 5 : 2
+            event_doc_status_id: flagAck ? 5 : isSaveDraft ? 1 : 2
           }
         } else {
           data_post_na = {
             ...data,
+            ...(shipperCompanyName ? {doc3_input_shipper_cpn_name: shipperCompanyName} : {}),
+            ...(data?.doc3_input_shipper_down_date ? {doc3_input_shipper_down_date: dayjs(data?.doc3_input_shipper_down_date).format('YYYY-MM-DD')} : {}),
+            ...(data?.doc3_input_shipper_time_event_start_date ? {doc3_input_shipper_time_event_start_date: dayjs(data?.doc3_input_shipper_time_event_start_date).format('YYYY-MM-DD')} : {}),
+            ...(doc3_input_shipper_time_event_start_time ? {doc3_input_shipper_time_event_start_time: doc3_input_shipper_time_event_start_time} : {}),
+            ...(data?.doc3_input_shipper_time_event_end_date ? {doc3_input_shipper_time_event_end_date: dayjs(data?.doc3_input_shipper_time_event_end_date).format('YYYY-MM-DD')} : {}),
+            ...(doc3_input_shipper_time_event_end_time ? {doc3_input_shipper_time_event_end_time: doc3_input_shipper_time_event_end_time} : {}),
+            ...(doc3_input_tso_disapeared_time ? {doc3_input_tso_disapeared_time: doc3_input_tso_disapeared_time} : {}),
+            ...(fileFromShipperUrl ? {fileFromShipper: [fileFromShipperUrl]} : {}),
             document_id: documentId, // เอาไว้ใช้เส้น POST master/event/offspec-gas/doc3/edit/${id}
-            event_doc_status_id: dataOpenDocument?.event_doc_status_id === 1 ? 2 : 5 // 5 Acknowledge
+            event_doc_status_id: dataOpenDocument?.event_doc_status_id === 1 ? isSaveDraft ? 1 : 2 : 5 // 5 Acknowledge
           }
         }
 
-        setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...data_post_na}, data: data}], shipperData: shipperData})
+        setdataPDFItem({
+          userDT: userDT,
+          dataOpenDocument: dataOpenDocument,
+          data: [
+            {
+              item: {
+                ...data,
+                ...data_post_na,
+                ...((isShipper && userDT?.account_manage?.[0]?.group_id) ? {
+                  shipper: [userDT?.account_manage?.[0]?.group_id]
+                } : {})
+              },
+              data: data
+            }
+          ],
+          shipperData: shipperData
+        })
         setDataSubmit(data_post_na)
         setModaConfirmSave(true)
       }
@@ -377,8 +496,56 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   }
 
   const handleAcknowledge = async (data?: any) => {
+    let doc3_input_shipper_time_event_start_time = ''
+    let doc3_input_shipper_time_event_end_time = ''
+    let doc3_input_tso_disapeared_time = ''
+    if(data?.doc3_input_shipper_time_event_start_time){
+      const startTimeJs = dayjs(data?.doc3_input_shipper_time_event_start_time)
+      if(startTimeJs.isValid()){
+        doc3_input_shipper_time_event_start_time = startTimeJs.format('HH:mm')
+      }
+      else{
+        doc3_input_shipper_time_event_start_time = data?.doc3_input_shipper_time_event_start_time
+      }
+    }
+    
+    if(data?.doc3_input_shipper_time_event_end_time){
+      const endTimeJs = dayjs(data?.doc3_input_shipper_time_event_end_time)
+      if(endTimeJs.isValid()){
+        doc3_input_shipper_time_event_end_time = endTimeJs.format('HH:mm')
+      }
+      else{
+        doc3_input_shipper_time_event_end_time = data?.doc3_input_shipper_time_event_end_time
+      }
+    }
+
+    if(data?.doc3_input_tso_disapeared_time){
+      const timeJs = dayjs(data?.doc3_input_tso_disapeared_time)
+      if(timeJs.isValid()){
+        doc3_input_tso_disapeared_time = timeJs.format('HH:mm')
+      }
+      else{
+        doc3_input_tso_disapeared_time = data?.doc3_input_tso_disapeared_time
+      }
+    }
+    else if(watch('doc3_input_tso_disapeared_time')){
+      const timeJs = dayjs(watch('doc3_input_tso_disapeared_time'))
+      if(timeJs.isValid()){
+        doc3_input_tso_disapeared_time = timeJs.format('HH:mm')
+      }
+      else{
+        doc3_input_tso_disapeared_time = watch('doc3_input_tso_disapeared_time')
+      }
+    }
+
     let data_post_na: any = {
       ...data,
+      ...(!isShipper ? {shipper: [dataOpenDocument?.create_by_account?.account_manage?.[0]?.group_id]} : {}),
+      ...((!isShipper && (fileUrl || fileNameEditTextUrl)) ? {file: fileUrl !== '' ? [fileUrl] : fileNameEditTextUrl !== '' ? [fileNameEditTextUrl] : []} : {}),
+      ...(shipperCompanyName ? {doc3_input_shipper_cpn_name: shipperCompanyName} : {}),
+      ...(doc3_input_shipper_time_event_start_time ? {doc3_input_shipper_time_event_start_time: doc3_input_shipper_time_event_start_time} : {}),
+      ...(doc3_input_shipper_time_event_end_time ? {doc3_input_shipper_time_event_end_time: doc3_input_shipper_time_event_end_time} : {}),
+      ...(doc3_input_tso_disapeared_time ? {doc3_input_tso_disapeared_time: doc3_input_tso_disapeared_time} : {}),
       document_id: documentId, // เอาไว้ใช้เส้น POST master/event/offspec-gas/doc3/edit/${id}
       event_doc_status_id: 5 // 5 Acknowledge
     }
@@ -390,9 +557,11 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   // ############# UPLOAD FILE #############
   const [fileName, setFileName] = useState('Maximum File 10 MB')
   const [fileUrl, setFileUrl] = useState<any>('')
+  const [fileFromShipperName, setFileFromShipperName] = useState('Maximum File 10 MB')
+  const [fileFromShipperUrl, setFileFromShipperUrl] = useState<any>('')
   const [isUploading, setIsUploading] = useState(false)
 
-  const handleFileChange = async (e: any) => {
+  const handleFileChange = async (e: any, fileOfShipper: boolean = false) => {
     const file = e.target.files[0]
     if (file) {
       setIsUploading(true)
@@ -401,20 +570,36 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
       const maxSizeInBytes = maxSizeInMB * 1024 * 1024
 
       if (file.size > maxSizeInBytes) {
+        if(fileOfShipper){
+          setFileFromShipperName('The file is larger than 10 MB.')
+        }
+        else{
         setFileName('The file is larger than 10 MB.')
+        }
         setIsUploading(false)
         return
       }
 
       const response: any = await uploadFileService('/files/uploadfile/', file)
+      if(fileOfShipper){
+        setFileFromShipperName(file.name)
+        setFileFromShipperUrl(response?.file?.url)
+      }
+      else{
       setFileName(file.name)
       setFileUrl(response?.file?.url)
+      }
 
       setTimeout(() => {
         setIsUploading(false)
       }, 500)
     } else {
+      if(fileOfShipper){
+        setFileFromShipperName('No file chosen')
+      }
+      else{
       setFileName('No file chosen')
+      }
     }
 
     setTimeout(() => {
@@ -424,16 +609,19 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
   const handleRemoveFile = () => {
     setFileName('Maximum File 10 MB') // Reset fileName
+    setFileFromShipperName('Maximum File 10 MB') // Reset fileFromShipperName
     setValue('file', null)
+    setValue('fileFromShipper', null)
   }
 
   // ############# DOWNLOAD FILE #############
-  const downloadFile = async () => {
+  const downloadFile = async (fileOfShipper: boolean = false) => {
     try {
-      const response = await fetch(fileNameEditTextUrl)
+      const useUrl = fileOfShipper ? fileNameFromShipperEditTextUrl : fileNameEditTextUrl
+      const response = await fetch(useUrl)
       const blob = await response.blob()
       const url = URL.createObjectURL(blob)
-      const fileName = fileNameEditTextUrl.split('/').pop() || 'image.jpg'
+      const fileName = useUrl.split('/').pop() || 'image.jpg'
 
       const link = document.createElement('a')
       link.href = url
@@ -457,9 +645,9 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
     const value = event.target.value
     setIsTsoEdited(true)
     if (value.includes('all')) {
-      setSelectedShippers(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
-      setSelectedShippersRender(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item))
-      setValue('shipper_id', selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
+      setSelectedShippers(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
+      setSelectedShippersRender(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item))
+      setValue('shipper_id', selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
     } else {
       setSelectedShippers(value)
       setValue('shipper_id', value)
@@ -483,9 +671,9 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
     const value = event.target.value
     setIsTsoEdited(true)
     if (value.includes('all')) {
-      setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id))
-      setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item))
-      setValue('shipper_id', selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id))
+      setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id))
+      setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item))
+      setValue('shipper_id', selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id))
     } else {
       setSelectedEmailGroup(value)
       setValue('shipper_id', value)
@@ -592,7 +780,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             <div className="w-[320px]">
               <label htmlFor="event_nember" className={labelClass}>
                 <span className="text-red-500">*</span>
-                {`อ้างอิงเอกสารแจ้งเตือนคุณภาพก๊าซฯ 1 หรือ 2`}
+                {`อ้างอิงเอกสารแจ้งเตือนคุณภาพก๊าซฯ 1${isShipper ? '' : ' หรือ 2'}`}
               </label>
 
               {mode == 'create' ? (
@@ -613,10 +801,14 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                     }
                     const findDoc1 = find_doc_data?.event_document?.find((f: any) => f?.event_doc_master_id === 1)
                     const findDoc2 = find_doc_data?.event_document?.find((f: any) => f?.event_doc_master_id === 2)
-                    const docNum = findDoc1 && findDoc2 ? 2 : findDoc2 ? 2 : 1
+                    const docNum = (isShipper && findDoc1) ? 1 : findDoc2 ? 2 : 1
 
                     find_doc_data ? setValue('doc3_input_shipper_doc_number', `${find_doc_data?.event_nember || ''}`) : setValue('doc3_input_shipper_doc_number', '')
                     find_doc_data ? setValue('doc3_input_shipper_doc_quality', String(docNum)) : setValue('doc3_input_shipper_doc_quality', '')
+                    setDisplayZone({
+                      zone_ck: find_doc_data?.zone_ck ?? null,
+                      zone_other: find_doc_data?.zone_other ?? null
+                    })
 
                     setJangDoi(jang_doi)
 
@@ -626,8 +818,13 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                     } else {
                       setShipperCompanyName('บริษัท ปตท.จำกัด (มหาชน)')
                     }
-                    setValue('event_date', find_doc_data?.event_date) // วันที่ออกเอกสาร
-                    setValue('event_date', find_doc_data?.event_date)
+                    setValue('event_date', (docNum == 1 ? findDoc1?.event_date : findDoc2?.event_date) || find_doc_data?.event_date) // วันที่ออกเอกสาร
+                    setValue('doc3_input_shipper_down_date', find_doc_data?.event_date)
+                    setValue('doc3_input_shipper_time_event_start_date', find_doc_data?.event_date)
+                    setValue('doc3_input_shipper_time_event_start_time', find_doc_data?.event_date)
+                    setValue('doc3_input_shipper_time_event_end_date', find_doc_data?.event_date)
+                    setValue('doc3_input_shipper_time_event_end_time', find_doc_data?.event_date)
+                    // setValue('doc3_input_shipper_down_date', formatFormDate(e))
                     setValue('longdo_dict', find_doc_data?.event_document?.[0]?.longdo_dict)
 
                     const groupIds = find_doc_data?.event_document?.map((item: any) => item?.group_id)
@@ -683,7 +880,14 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                   }}
                   errors={errors?.ref_document}
                   errorsText={'เลือกเอกสารแจ้งเตือนคุณภาพก๊าซฯ 1 หรือ 2'}
-                  options={refDocData}
+                  options={ isShipper ?
+                    refDocData.filter((item: any) => (item.event_document || [])
+                      .some((eventDoc: any) => eventDoc.event_doc_master_id == 1 &&
+                        eventDoc.group_id == userDT?.account_manage?.[0]?.group_id
+                      )
+                    ) :
+                    refDocData
+                  }
                   optionsKey={'id'}
                   optionsValue={'id'}
                   optionsText={'event_nember'}
@@ -798,6 +1002,43 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                 }}
               />
               {errors.doc3_input_shipper_down_date && !watch('doc3_input_shipper_down_date') && <p className={`${textErrorClass}`}>{'ระบุวันที่'}</p>}
+            </div>
+          </div>
+        )}
+
+        {/* zone */}
+        {!modeTemplate && (
+          <div className="flex gap-4 pt-4">
+            <div className="gap-2 w-full h-[44px] flex items-center ">
+              <label className="w-[180px] text-[#58585A] whitespace-nowrap">
+                <input type="radio" value="1" disabled checked={displayZone.zone_ck == 1} readOnly className="mr-1 accent-[#1473A1]" />
+                {`Onshore East`}
+              </label>
+
+              <label className="w-[180px] text-[#58585A] whitespace-nowrap">
+                <input type="radio" value="2" disabled checked={displayZone.zone_ck == 2} readOnly className="mr-1 accent-[#1473A1]" />
+                {`Onshore West`}
+              </label>
+
+              <label className="w-[250px] text-[#58585A] whitespace-nowrap">
+                <input type="radio" value="3" disabled checked={displayZone.zone_ck == 3} readOnly className="mr-1 accent-[#1473A1]" />
+                {`Onshore East - West`}
+              </label>
+
+              <label className="w-full flex items-center gap-2 text-[#58585A] mr-8 whitespace-nowrap">
+                <input type="radio" value="4" disabled checked={displayZone.zone_ck == 4} readOnly className="mr-1 accent-[#1473A1]" />
+                {`Other`}
+
+                {displayZone.zone_ck == 4 && (
+                  <input
+                    type="text"
+                    disabled
+                    readOnly
+                    value={displayZone.zone_other || ''}
+                    className="text-[14px] block md:w-full ps-5 pe-10 h-[34px] border-b-[1px] bg-white border-[#DFE4EA] outline-none"
+                  />
+                )}
+              </label>
             </div>
           </div>
         )}
@@ -943,6 +1184,55 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           </div>
         </div>
 
+        {/* File From Shipper */}
+        {/* ถ้าเป็น edit view แสดงอันนี้ */}
+        {((mode == 'edit' && !isShipper) || mode == 'view') && fileNameFromShipperEditTextUrl !== '' && (
+          <div className="grid grid-cols-2 gap-4 pt-3">
+            <div className="col-span-2 ">
+              <label className={`${labelClass} !font-light`}>{`File`}</label>
+              <div className="h-[46px] text-[#464255] p-3 rounded-[6px] bg-[#F3F2F2] flex justify-between w-full">
+                <div className="flex items-center gap-2">
+                  <InsertDriveFileOutlinedIcon sx={{fontSize: '20px'}} /> {fileNameFromShipperEditText}
+                </div>
+
+                <button
+                  type="button"
+                  className={`flex items-center justify-center px-[2px] py-[2px] rounded-[4px] relative ${fileNameFromShipperEditTextUrl === '' ? 'bg-[#f0f0f0] cursor-not-allowed pointer-events-none' : 'hover:bg-[#DFE4EA] hover:border hover:border-[#DFE4EA]'}`}
+                  onClick={() => downloadFile(true)}
+                  disabled={fileNameFromShipperEditTextUrl !== '' ? false : true}
+                >
+                  <FileDownloadIcon sx={{fontSize: 23, color: '#1473A1', backgroundColor: '#ffffff', borderRadius: '4px', borderColor: '#DFE4EA'}} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ถ้าเป็น create แสดงอันนี้ */}
+        {((mode == 'create' || mode == 'edit') && isShipper) && (
+          <div className="grid grid-cols-2 gap-4 pt-3">
+            <div>
+              <label className={`${labelClass}`}>{`File`}</label>
+              <div className={`flex items-center col-span-2 ${fileFromShipperName == 'Invalid file type. Please upload a Excel file.' || fileFromShipperName == 'The file is larger than 10 MB.' ? 'border  border-[#ff0000] rounded-r-lg rounded-l-lg' : ''}`}>
+                <label className={`flex bg-[#00ADEF] text-white items-center justify-center font-light rounded-l-[6px] text-[16px] text-justify w-[40%] !h-[44px] px-2 cursor-pointer`}>
+                  {`Choose File`}
+                  {isUploading && <span className="ml-2 w-[14px] h-[14px] border-[2px] border-white border-t-transparent rounded-full animate-spin"></span>}
+                  <input id="url" type="file" className="hidden" {...register('fileFromShipper')} onChange={(e) => handleFileChange(e, true)} />
+                </label>
+
+                <div className="bg-white text-[#9CA3AF] text-sm w-[70%] !h-[44px] px-2 py-2 rounded-r-[6px] border-l-0 border border-gray-300 truncate overflow-hidden flex items-center">
+                  <span className="truncate">{fileFromShipperName}</span>
+                  {fileFromShipperName !== 'Maximum File 10 MB' && <CloseOutlinedIcon onClick={handleRemoveFile} className="cursor-pointer ml-2 text-[#9CA3AF] z-10" sx={{color: '#323232', fontSize: 18}} style={{fontSize: 18}} />}
+                </div>
+              </div>
+              <div className={`w-full flex items-center justify-between text-[14px] text-red-500 `}>
+                {fileFromShipperName == 'The file is larger than 10 MB.' && fileFromShipperName}
+                {fileFromShipperName == 'Invalid file type. Please upload a Excel file.' && fileFromShipperName}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* =========================================================================================== */}
         {/* =================================== ส่วนของผู้ให้บริการ ======================================== */}
         {!modeTemplate && !flagAck && (
@@ -982,14 +1272,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                     <label className={labelClass}>{`ลงวันที่`}</label>
                     <DatePickaFormThai
                       {...register('doc3_input_tso_down_date', {required: false})}
-                      readOnly={
-                        (mode == 'edit' &&
-                          (dataOpenDocument?.event_doc_status_id == 1 ||
-                            ((userDT?.account_manage?.[0]?.user_type_id === 2 || userDT?.account_manage?.[0]?.user_type_id === 1) && !dataOpenDocument?.event_document_action?.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && action.event_doc_status_id == 2)))) ||
-                        mode == 'create'
-                          ? false
-                          : true
-                      }
+                      readOnly={isTsoProviderDateReadOnly}
                       placeHolder="ระบุวันที่"
                       mode={mode}
                       valueShow={watch('doc3_input_tso_down_date') ? dayjs(watch('doc3_input_tso_down_date')).format('DD/MM/YYYY') : undefined}
@@ -1010,14 +1293,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                       <span className="text-[14px] w-[200px] text-[#58585A]">
                         <DatePickaFormThai
                           {...register('doc3_input_tso_disapeared_date', {required: false})}
-                          readOnly={
-                            (mode == 'edit' &&
-                              (dataOpenDocument?.event_doc_status_id == 1 ||
-                                ((userDT?.account_manage?.[0]?.user_type_id === 2 || userDT?.account_manage?.[0]?.user_type_id === 1) && !dataOpenDocument?.event_document_action.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && action.event_doc_status_id == 2)))) ||
-                            mode == 'create'
-                              ? false
-                              : true
-                          }
+                          readOnly={isTsoProviderDateReadOnly}
                           placeHolder="ระบุวันที่"
                           mode={mode}
                           valueShow={watch('doc3_input_tso_disapeared_date') ? dayjs(watch('doc3_input_tso_disapeared_date')).format('DD/MM/YYYY') : undefined}
@@ -1035,14 +1311,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                       <span className="text-[14px]  w-[200px] text-[#58585A]">
                         <TimePickaForm
                           {...register('doc3_input_tso_disapeared_time', {required: false})}
-                          readOnly={
-                            (mode == 'edit' &&
-                              (dataOpenDocument?.event_doc_status_id == 1 ||
-                                ((userDT?.account_manage?.[0]?.user_type_id === 2 || userDT?.account_manage?.[0]?.user_type_id === 1) && !dataOpenDocument?.event_document_action.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && action.event_doc_status_id == 2)))) ||
-                            mode == 'create'
-                              ? false
-                              : true
-                          }
+                          readOnly={isTsoProviderDateReadOnly}
                           placeHolder="ระบุเวลา"
                           mode={mode}
                           valueShow={watch('doc3_input_tso_disapeared_time') || undefined}
@@ -1156,7 +1425,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
             {/* File */}
             {/* ถ้าเป็น edit view แสดงอันนี้ */}
-            {(mode == 'edit' || mode == 'view') && fileNameEditTextUrl !== '' && (
+            {((mode == 'edit' && isShipper) || mode == 'view' || isTsoProviderDateReadOnly) && fileNameEditTextUrl !== '' && (
               <div className="grid grid-cols-2 gap-4 pt-3">
                 <div className="col-span-2 ">
                   <label className={`${labelClass} !font-light`}>{`File`}</label>
@@ -1180,7 +1449,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
             {/* File */}
             {/* ถ้าเป็น create แสดงอันนี้ */}
-            {mode == 'create' && (
+            {((mode == 'create' || mode == 'edit') && !isShipper && !isTsoProviderDateReadOnly) && (
               <div className="grid grid-cols-2 gap-4 pt-3">
                 <div>
                   <label className={`${labelClass}`}>{`File`}</label>
@@ -1302,13 +1571,12 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
                     {userDT?.account_manage?.[0]?.user_type_id !== 3 && userDT?.account_manage?.[0]?.user_type_id !== 4 && (
                       <MenuItem value="all">
-                        <Checkbox checked={selectedShippers.length === shipperData.length && shipperData.length > 0} />
+                        <Checkbox checked={selectedShippers.length === shipperData?.length && shipperData?.length > 0} />
                         <ListItemText primary="Select All" primaryTypographyProps={{sx: {fontWeight: 'bold', fontSize: '14px'}}} />
                       </MenuItem>
                     )}
 
-                    {optionShipper?.length > 0 &&
-                      optionShipper
+                    {(Array.isArray(optionShipper) ? optionShipper : [])
                         ?.filter((item: any) => !defaultShippersId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option
                         ?.sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || '')) // แล้วค่อย sort
                         ?.map((item: any) => (
@@ -1386,13 +1654,13 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                     MenuProps={{PaperProps: {style: {maxHeight: 48 * 4.5 + 8}}}}
                   >
                     <MenuItem value="all" sx={{fontSize: '14px', color: '#454255'}}>
-                      <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData.length && emailGroupForEventData.length > 0} />
+                      <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData?.length && emailGroupForEventData?.length > 0} />
                       <ListItemText primary="Select All" primaryTypographyProps={{sx: {fontWeight: 'bold', fontSize: '14px'}}} />
                     </MenuItem>
 
                     {emailGroupForEventData
                       ?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option
-                      .sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || ''))
+                      ?.sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || ''))
                       ?.map((item: any) => (
                         <MenuItem key={item.id} value={item.id} disabled={false}>
                           <Checkbox checked={selectedEmailGroup?.includes(item.id)} />
@@ -1488,15 +1756,21 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             {/* ตาราง แสดงเฉพาะ TSO edit view */}
             {userDT?.account_manage?.[0]?.user_type_id !== 3 && userDT?.account_manage?.[0]?.user_type_id !== 4 && (mode == 'edit' || mode == 'view') && (
               <div className="pt-2">
-                <TableDocument3 tableData={dataTable?.filter((f: any) => f?.group_id !== dataOpenDocument?.create_by_account?.account_manage?.[0]?.group_id)} dataOpenDocument={dataOpenDocument} />
+                {/* <TableDocument3 tableData={dataTable?.filter((f: any) => f?.group_id !== dataOpenDocument?.create_by_account?.account_manage?.[0]?.group_id)} dataOpenDocument={dataOpenDocument} /> */}
+                <TableDocument3 tableData={dataTable?.filter((f: any) => f?.ref_document)} dataOpenDocument={dataOpenDocument} />
               </div>
             )}
           </>
         )}
 
         {(() => {
-          const shouldHideButton = (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) && dataOpenDocument?.event_doc_status_id === 5
-          const isTsoSubmitAfterShipperCreateDoc3 = dataOpenDocument?.event_document_action?.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && action.event_doc_status_id == 2)
+          const dataOpenDocumentEventDocumentAction = dataOpenDocument?.event_document_action || []
+          const isTsoSubmitAfterShipperCreateDoc3 = dataOpenDocumentEventDocumentAction.some((action: any) => (action.user_type_id == 1 || action.user_type_id == 2) && (action.event_doc_status_id == 2 || action.event_doc_status_id == 5))
+          // const isShipperSubmit = dataOpenDocumentEventDocumentAction.some((action: any) => action.event_doc_status_id == 2 && (action.user_type_id == 3 || action.user_type_id == 4))
+          // const isShipperAcknowledge = dataOpenDocumentEventDocumentAction.some((action: any) => action.event_doc_status_id == 5 && (action.user_type_id == 3 || action.user_type_id == 4))
+          // const canShipperAcknowledge = isShipper && isTsoSubmitAfterShipperCreateDoc3 && isShipperSubmit && !isShipperAcknowledge
+          const haveDoc2 = (dataOpenDocument?.event_runnumber?.event_document?.some((doc: any) => doc.event_doc_status_id != 1 && doc.event_doc_master_id == 2) || dataOpenDocument?.doc3_input_shipper_doc_quality == '2')
+          const shouldHideButton = (isShipper && dataOpenDocument?.event_doc_status_id === 5) || (!isShipper && dataOpenDocument?.event_doc_status_id === 5 && !haveDoc2)
 
           let lastUserType = 2
           if (dataOpenDocument?.update_by_account?.account_manage && dataOpenDocument.update_by_account.account_manage.length > 0) {
@@ -1504,7 +1778,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           }
 
           if (
-            (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) &&
+            isShipper &&
             (dataOpenDocument?.event_doc_status_id === 5 || dataOpenDocument?.event_doc_status_id === 2) &&
             userDT?.account_manage?.[0]?.group_id === dataOpenDocument?.create_by_account?.account_manage?.[0]?.group_id &&
             !isTsoSubmitAfterShipperCreateDoc3 // ถ้า TSO ส่งหลังจาก Shipper สร้าง doc 3 Shipper คนที่สร้าง doc 3 จะต้องเห็นปุ่ม acknowledge
@@ -1521,7 +1795,7 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                   !flagAck &&
                   dataOpenDocument?.event_doc_status_id === 2 &&
                   (lastUserType == 3 || lastUserType == 4) &&
-                  (userDT?.account_manage?.[0]?.user_type_id !== 3 || userDT?.account_manage?.[0]?.user_type_id !== 4) && (
+                  !isShipper && (
                     <button
                       type="button"
                       onClick={handleSubmit(handleAcknowledge)}
@@ -1531,7 +1805,21 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                       Acknowledge
                     </button>
                   )}
-                {mode !== 'view' && !shouldHideButton && (
+                {!modeTemplate && (mode === 'create' ? true : mode === 'edit' && (shipperCreateDraft || tsoCreateDraft)) && userPermission?.f_create && mode !== 'view' && !shouldHideButton && (
+                  <button
+                    type="submit"
+                    name="save-draft"
+                    className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    disabled={
+                      dataOpenDocument?.event_doc_status_id === 1 || isTsoCanAcknowledgeWhenNotHaveDoc2
+                        ? false
+                        : !(userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4 || (mode === 'edit' && isTsoEdited) || mode === 'create')
+                    }
+                  >
+                    Save Draft
+                  </button>
+                )}
+                {mode !== 'view' && !shouldHideButton && (modeTemplate  ? true : mode !== 'create' && userPermission?.f_approved) && (
                   <button
                     type="submit"
                     className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
@@ -1547,17 +1835,15 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                   >
                     {modeTemplate
                       ? 'Save Template'
-                      : mode === 'create'
-                        ? 'Save Darft'
-                        : tsoCreateDraft && flagAck
-                          ? 'Acknowledge'
-                          : shipperCreateDraft || tsoCreateDraft
-                            ? 'Submit'
-                            : flagAck
+                      : tsoCreateDraft && flagAck
+                        ? 'Acknowledge'
+                        : shipperCreateDraft || tsoCreateDraft
+                          ? 'Submit'
+                          : flagAck
+                            ? 'Acknowledge'
+                            : (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) && (dataOpenDocument?.event_doc_status_id === 5 || dataOpenDocument?.event_doc_status_id === 2)
                               ? 'Acknowledge'
-                              : (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) && (dataOpenDocument?.event_doc_status_id === 5 || dataOpenDocument?.event_doc_status_id === 2)
-                                ? 'Acknowledge'
-                                : 'Save'}
+                              : 'Save'}
                   </button>
                 )}
               </div>
@@ -1582,27 +1868,37 @@ const FormDocument3: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             }, 1000)
           }
         }}
-        title={modeTemplate ? 'Save Template' : mode == 'create' ? 'Confirm Submission' : 'Confirm Save'}
+        title={modeTemplate ? 'Save Template' : dataSubmit?.event_doc_status_id == 1 ? 'Confirm Save' : dataSubmit?.event_doc_status_id == 5 ? 'Confirm Acknowledge' : (shipperCreateDraft || tsoCreateDraft) ? 'Confirm Submission' : 'Confirm Save'}
         description={
           modeTemplate ? (
             <div className=" w-full">
               <div className="text-center">{`Do you want save template now ?`}</div>
             </div>
-          ) : mode == 'create' ? (
+          ) : dataSubmit?.event_doc_status_id == 1 ? (
+              <div className=" w-full">
+                {dataPDFItem && <PdfDoc3 data={dataPDFItem} />}
+                <div className="text-center">{`Do you want to save draft now ?`}</div>
+              </div>
+          ) : dataSubmit?.event_doc_status_id == 5 ? (
             <div className=" w-full">
               {dataPDFItem && <PdfDoc3 data={dataPDFItem} />}
+              <div className="text-center">{`Do you want to Acknowledge now ?`}</div>
+            </div>
+          ) : (shipperCreateDraft || tsoCreateDraft) ? (
+            <div className=" w-full">
+              {dataPDFItem && <PdfDoc3 data={dataPDFItem} shipperRefDoc1={isShipper ? undefined : dataOpenDocument?.event_runnumber?.event_document?.find((doc: any) => doc.event_doc_master_id == 3 && doc.doc3_input_shipper_doc_quality == '1')?.group_id}/>}
               <div className="text-center">{`Do you want to submit now ?`}</div>
             </div>
           ) : (
             <div className=" w-full">
-              {dataPDFItem && <PdfDoc3 data={dataPDFItem} />}
-              <div className="text-center">{`Do you want to save the changes ?`}</div>
+              {dataPDFItem && <PdfDoc3 data={dataPDFItem} shipperRefDoc1={isShipper ? undefined : dataOpenDocument?.event_runnumber?.event_document?.find((doc: any) => doc.event_doc_master_id == 3 && doc.doc3_input_shipper_doc_quality == '1')?.group_id}/>}
+              <div className="text-center">{`Do you want to save now ?`}</div>
             </div>
           )
         }
         menuMode="confirm-save"
         btnmode="split"
-        btnsplit1={modeTemplate ? 'Save' : mode == 'create' ? 'Submit' : 'Save'}
+        btnsplit1={modeTemplate ? 'Save' : dataSubmit?.event_doc_status_id == 1 ? 'Save Draft' : dataSubmit?.event_doc_status_id == 5 ? 'Acknowledge' : (shipperCreateDraft || tsoCreateDraft) ? 'Submit' : 'Save'}
         btnsplit2="Cancel"
         stat="none"
       />

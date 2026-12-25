@@ -314,7 +314,7 @@ const ChartArea: React.FC<any> = ({ }) => {
                     type="select"
                     value={srchEntry}
                     onChange={(e) => setSrchEntry(e.target.value)}
-                    options={entryExitMaster?.data?.map((item: any) => ({
+                    options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
                         value: item?.id ? item?.id?.toString() : '',
                         label: item?.name || ''
                     }))}
@@ -339,7 +339,7 @@ const ChartArea: React.FC<any> = ({ }) => {
                     value={srchShipper}
                     onChange={(e) => setSrchShipper(e.target.value)}
                     isDisabled={userDT?.account_manage?.[0]?.user_type_id == 3 ? true : false}
-                    options={shipperGroupData?.data?.map((item: any) => ({
+                    options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => ({
                         value: item?.id ? item?.id?.toString() : '',
                         label: item?.name || ''
                     }))}

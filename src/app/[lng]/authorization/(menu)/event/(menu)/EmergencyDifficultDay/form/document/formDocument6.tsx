@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { convertTimeStringToDate, cutUploadFileName, formatDateNoTime, formatFormDate, formatNumberSixDecimalNoComma, formatNumberThreeDecimalNoComma, generateUserPermission } from '@/utils/generalFormatter';
+import { convertTimeStringToDate, cutUploadFileName, formatDateNoTime, formatFormDate, formatNumberSixDecimalNoComma, formatNumberThreeDecimalNoComma, generateUserPermission, resolveMenuPermission } from '@/utils/generalFormatter';
 import dayjs from 'dayjs';
 import { SubmitHandler, useForm } from "react-hook-form";
 import ModalConfirmSave from "@/components/other/modalConfirmSave";
@@ -112,6 +112,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
     // const [fileNameEditTextUrl, setFileNameEditUrl] = useState(''); // เอาไว้กดโหลดตอนเข้ามา view หรือ edit
     const [documentId, setDocumentId] = useState(''); // ID ของ Document 2
     const isShipper = (userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4) ? true : false;
+    const userPermission = resolveMenuPermission('Emergency/Difficult Day', userDT);
 
     const modeDraft = dataOpenDocument?.event_doc_status_id === 1 ? true : false
     // const isReadOnly = mode === "view" || mode == 'edit';
@@ -530,7 +531,8 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
 
     // #region handle Confirm Save
     {/* Confirm Save */ }
-    const handleSaveConfirm = async (data?: any) => {
+    const handleSaveConfirm = async (data?: any, event?: any) => {
+        const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
         if (mode == 'create') {
 
             {/* 
@@ -646,7 +648,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             }
             setdataPDFItem({userDT:userDT, dataOpenDocument: dataOpenDocument, data:[{item:{...data, ...payload_tso_create,}, data: data}], shipperData: shipperData, dataNomPointForDoc6: dataNomPointForDoc6})
 
-            setDataSubmit(payload_tso_create)
+            setDataSubmit(isSaveDraft ? {...payload_tso_create, event_doc_status_id: 1} : payload_tso_create)
             setModaConfirmSave(true)
 
         } else {
@@ -654,6 +656,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             if (!isShipper) {
               
                 data_post_na = {
+                    ...(isSaveDraft ? {event_doc_status_id: 1} : {}),
                     "longdo_dict": watch('longdo_dict'), //สำเนา
                     "doc_6_input_ref_doc_at": data?.doc_6_input_ref_doc_at,                                                                     //อ้างอิงเอกสารเลขที่
                     "doc_6_input_when_date": watch('doc_6_input_when_date') ? dayjs(watch('doc_6_input_when_date')).format("YYYY-MM-DD") : '',  //ช่วงเวลาของเหตุการณ์ วันที่
@@ -1304,9 +1307,9 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
             onSubmit={handleSubmit(handleSaveConfirm)}
             className='bg-white w-full max-w'
         >
-            <div className="flex gap-4 pt-4">
-                <div className="w-[560px]">
-                    <label htmlFor="event_nember" className={labelClass}>
+            <div className="flex w-full min-w-0 items-end gap-4 pt-4 pb-5">
+                <div className="relative min-w-0 flex-1 [&>p]:!absolute [&>p]:left-0 [&>p]:top-full">
+                    <label htmlFor="event_nember" className={`${labelClass} break-words`}>
                         <span className="text-red-500">*</span>
                         {`อ้างอิงจากเอกสารแจ้งเหตุการณ์ฉุกเฉิน/เหตุการณ์ความไม่สมดุลอย่างรุนแรง (Emergency Doc.1)`}
                     </label>
@@ -1322,6 +1325,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                     setValue("ref_document", e?.target?.value ?? "");
 
                                     const find_doc1_data = refDocData?.find((item: any) => item?.id == e.target.value)
+                                    setValue('doc_6_input_ref_doc_at', find_doc1_data?.event_nember ?? "");
                                     setValue("event_date", find_doc1_data?.event_date); // ใส่วันที่จาก doc39
                                     setValue("event_doc_emer_type_id", find_doc1_data?.event_doc_emer_type_id); // ประเภทจาก doc39
                                     setValue("event_doc_emer_gas_tranmiss_id", find_doc1_data?.event_doc_emer_gas_tranmiss_id); // ระบบส่งก๊าซจาก doc39
@@ -1349,7 +1353,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 </div>
 
                 {/* วันที่ออกเอกสาร */}
-                <div className="pb-2 w-[200px]">
+                <div className="relative w-[200px] shrink-0">
                     <label className={labelClass}>
                         <span className="text-red-500">*</span>
                         {`วันที่ออกเอกสาร`}
@@ -1364,11 +1368,11 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         isError={errors.event_date && !watch("event_date") ? true : false}
                         onChange={(e: any) => { setValue('event_date', formatFormDate(e)), e == undefined && setValue('event_date', null, { shouldValidate: true, shouldDirty: true }); }}
                     />
-                    {errors.event_date && !watch("event_date") && <p className={`${textErrorClass}`}>{'เลือกวันที่'}</p>}
+                    {errors.event_date && !watch("event_date") && <p className={`${textErrorClass} !absolute left-0 top-full`}>{'เลือกวันที่'}</p>}
                 </div>
 
                 {/* เอกสารเลขที่ */}
-                <div className="w-[190px]">
+                <div className="relative w-[190px] shrink-0">
                     <label htmlFor="event_nember" className={labelClass}><span className="text-red-500">*</span>{`อ้างอิงเอกสารเลขที่`}</label>
 
                     <input
@@ -1376,7 +1380,8 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         {...register("doc_6_input_ref_doc_at", { required: "กรอกเอกสาร" })}
                         type="text"
                         placeholder="กรอกเอกสาร"
-                        readOnly={isReadOnly}
+                        // readOnly={isReadOnly}
+                        readOnly={true}
                         maxLength={25}
                         onChange={(e) => {
                             if ((e?.target?.value?.length ?? 0) <= 25) {
@@ -1388,7 +1393,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 </div>
 
                 {/* เมื่อวันที่ */}
-                <div className="pb-2 w-[200px]">
+                <div className="relative w-[200px] shrink-0">
                     <label className={labelClass}>
                         <span className="text-red-500">*</span>
                         {`เมื่อวันที่`}
@@ -1404,11 +1409,11 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                         onChange={(e: any) => { setValue('doc_6_input_when_date', formatFormDate(e)), e == undefined && setValue('doc_6_input_when_date', null, { shouldValidate: true, shouldDirty: true }); }}
                     />
 
-                    {errors.doc_6_input_when_date && !watch("doc_6_input_when_date") && <p className={`${textErrorClass}`}>{'เลือกวันที่'}</p>}
+                    {errors.doc_6_input_when_date && !watch("doc_6_input_when_date") && <p className={`${textErrorClass} !absolute left-0 top-full`}>{'เลือกวันที่'}</p>}
                 </div>
 
                 {/* เวลา */}
-                <div className="pb-2 w-[200px]">
+                <div className="relative w-[200px] shrink-0">
                     <label className={labelClass}>
                         <span className="text-red-500">*</span>
                         {`เวลา`}
@@ -1427,7 +1432,7 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                                 setValue('doc_6_input_when_time', null, { shouldValidate: true, shouldDirty: true });
                         }}
                     />
-                    {errors.doc_6_input_when_time && !watch("doc_6_input_when_time") && <p className={`${textErrorClass}`}>{'ระบุเวลา'}</p>}
+                    {errors.doc_6_input_when_time && !watch("doc_6_input_when_time") && <p className={`${textErrorClass} !absolute left-0 top-full`}>{'ระบุเวลา'}</p>}
                 </div>
             </div>
 
@@ -3388,13 +3393,23 @@ const FormDocument6: React.FC<FormExampleProps> = ({ mode, data, onSubmit, setIs
                 const shouldHideButton = isShipper && (dataOpenDocument?.event_doc_status_id === 1 || dataOpenDocument?.event_doc_status_id === 5);
                 return (
                     <div className="flex justify-end pt-8">
-                        {mode !== 'view' && !shouldHideButton && (
+                        {(mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                            <button
+                                type="submit"
+                                name="save-draft"
+                                className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                disabled={false}
+                            >
+                                Save Draft
+                            </button>
+                        )}
+                        {mode !== 'view' && mode !== 'create' && !shouldHideButton && userPermission?.f_approved && (
                             <button
                                 type="submit"
                                 className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
                                 disabled={false}
                             >
-                                {mode === 'create' ? 'Save Darft' : modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
+                                {modeDraft ? "Submit" : (isShipper ? 'Acknowledge' : 'Save')}
                             </button>
                         )}
                     </div>

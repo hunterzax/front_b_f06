@@ -979,6 +979,9 @@ export const exportBalanceIntradayDashboard = async (
   const output = initialColumns
     ?.filter((item: any) => columnVisibility?.[item.key] && item.key !== "action")
     ?.map((item: any) => item.label2 || item.label);
+  if(output.includes("Time")) {
+    output.push("Plan/Actual")
+  }
   const body = {
     bodys: specificData,
     filter: output
@@ -1081,84 +1084,88 @@ export const exportBalanceIntradayDashboardShipper = async (
 
   const output = initialColumns
     ?.filter((item: any) => columnVisibility?.[item.key] && item.key !== "action")
-    ?.map((item: any) => item.label);
+    ?.map((item: any) => item.label2 || item.label);
+  const timeIndex = output.findIndex((item: any) => item === "Time");
+  if (timeIndex > -1) {
+    output.splice(timeIndex+1, 0, "Plan/Actual")
+  }
   const body = {
     bodys: specificData,
-    // filter: output
-    filter: [
-      "Time",
-      "Plan/Actual", //fixed ต้องมี
+    filter: output
+    // filter: [
+    //   "Time",
+    //   "Plan/Actual", //fixed ต้องมี
 
-      "Entry(MMBTU)",
-      "Entry(MMBTU).East",
-      "Entry(MMBTU).West",
-      "Entry(MMBTU).East-West",
+    //   "Entry(MMBTU)",
+    //   "Entry(MMBTU).East",
+    //   "Entry(MMBTU).West",
+    //   "Entry(MMBTU).East-West",
 
-      "Exit(MMBTU)",
-      "Exit(MMBTU).East",
-      "Exit(MMBTU).West",
-      "Exit(MMBTU).East-West",
+    //   "Exit(MMBTU)",
+    //   "Exit(MMBTU).East",
+    //   "Exit(MMBTU).West",
+    //   "Exit(MMBTU).East-West",
 
-      "Balancing Gas",
-      "Balancing Gas.East",
-      "Balancing Gas.West",
-      "Balancing Gas.East-West",
+    //   "Balancing Gas",
+    //   "Balancing Gas.East",
+    //   "Balancing Gas.West",
+    //   "Balancing Gas.East-West",
 
-      "Park/Unpark",
-      "Park/Unpark.East",
-      "Park/Unpark.West",
+    //   "Park/Unpark",
+    //   "Park/Unpark.East",
+    //   "Park/Unpark.West",
 
-      "RA#6",
-      "RA#6.Ratio East",
+    //   "RA#6",
+    //   "RA#6.Ratio East",
 
-      "BVW#10",
-      "BVW#10.Ratio East",
+    //   "BVW#10",
+    //   "BVW#10.Ratio East",
 
-      "Shrinkage Gas & Others",
-      "Shrinkage Gas & Others.East",
-      "Shrinkage Gas & Others.West",
-      "Shrinkage Gas & Others.East-West",
+    //   "Shrinkage Gas & Others",
+    //   "Shrinkage Gas & Others.East",
+    //   "Shrinkage Gas & Others.West",
+    //   "Shrinkage Gas & Others.East-West",
 
-      "Change Min. Inventory",
-      "Change Min. Inventory.East",
-      "Change Min. Inventory.West",
-      "Change Min. Inventory.East-West",
+    //   "Change Min. Inventory",
+    //   "Change Min. Inventory.East",
+    //   "Change Min. Inventory.West",
+    //   "Change Min. Inventory.East-West",
 
-      "Imbalance",
-      "Imbalance.East",
-      "Imbalance.West",
+    //   "Imbalance",
+    //   "Imbalance.East",
+    //   "Imbalance.West",
 
-      "Acc Imbalance (Meter) (MMBTU)",
-      "Acc Imbalance (Meter) (MMBTU).East",
-      "Acc Imbalance (Meter) (MMBTU).West",
+    //   "Acc. Imbalance (Meter) (MMBTU)",
+    //   "Acc. Imbalance (Meter) (MMBTU).East",
+    //   "Acc. Imbalance (Meter) (MMBTU).West",
 
-      // Export แล้ว Column Acc.Imbalance Invent เกินมา ที่เมนูนี้ไม่มี column นี้ https://app.clickup.com/t/86eujrgnt
-      // "Acc Imbalance (Inventory) (MMBTU)",
-      // "Acc Imbalance (Inventory) (MMBTU).East",
-      // "Acc Imbalance (Inventory) (MMBTU).West",
+    //   // Export แล้ว Column Acc.Imbalance Invent เกินมา ที่เมนูนี้ไม่มี column นี้ https://app.clickup.com/t/86eujrgnt
+    //   // "Acc Imbalance (Inventory) (MMBTU)",
+    //   // "Acc Imbalance (Inventory) (MMBTU).East",
+    //   // "Acc Imbalance (Inventory) (MMBTU).West",
 
-      "Total Imbalance",
-      "% Total Imbalance",
+    //   "Total Imbalance",
+    //   "% Total Imbalance",
 
-      "System Level (East)",
-      "System Level (East).Level",
-      "System Level (East).%",
+    //   "System Level (East)",
+    //   "System Level (East).Level",
+    //   "System Level (East).%",
 
-      "Order (East)",
-      "Order (East).MMBTU",
-      "Order (East).MMSCF",
+    //   "Order (East)",
+    //   "Order (East).MMBTU",
+    //   "Order (East).MMSCF",
 
-      "System Level (West)",
-      "System Level (West).Level",
-      "System Level (West).%",
+    //   "System Level (West)",
+    //   "System Level (West).Level",
+    //   "System Level (West).%",
 
-      "Order (West)",
-      "Order (West).MMBTU",
-      "Order (West).MMSCF",
+    //   "Order (West)",
+    //   "Order (West).MMBTU",
+    //   "Order (West).MMSCF",
 
-      "Condition East",
-      "Condition West",
-    ],
+    //   "Condition East",
+    //   "Condition West",
+    // ],
   };
 
   postExport(path, body);
@@ -3506,7 +3513,7 @@ export async function epAllocationAllocationReport(payload: any) {
         }),
       "Nominated Value (MMBTU/D)": dcimal3(e.nominationValue),
       "System Allocation (MMBTU/D)": (e.allocatedValue || e.allocatedValue == 0) ? dcimal4(e.allocatedValue) : '',
-      // "Capacity Right (MMBTU/D)": dcimal4(e.[\"contractCapacity\"]),
+      "Capacity Right (MMBTU/D)": (e.contractCapacity || e.contractCapacity == 0) ? dcimal4(e.contractCapacity) : '',
       // "Overusage (MMBTU/D)": dcimal4(e.[\"overusage\"]),
       // '': '',
       Timestamp:

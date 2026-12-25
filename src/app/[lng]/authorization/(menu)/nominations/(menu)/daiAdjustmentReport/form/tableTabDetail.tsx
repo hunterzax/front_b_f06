@@ -105,7 +105,7 @@ const TableTabDetail: React.FC<any> = ({ tableDataCurrent, tableDataAll, tableDa
                                     // <th scope="col" className={`${table_sort_header_style} text-right !min-w-[120px] !max-w-[300px]`} onClick={() => handleSort("value", sortState, setSortState, setSortedData, originalData)}>
                                     <th scope="col" className={`${table_sort_header_style} text-right !min-w-[120px] !max-w-[300px]`} onClick={() => handleSort(displayUnit == 'MMBTUD' ? "value" : "valueMmscfd", sortState, setSortState, setSortedData, dataForSorting)}>
                                         {`Nomination Value (${displayUnit})`}
-                                        {getArrowIcon("value")}
+                                        {getArrowIcon(displayUnit == 'MMBTUD' ? "value" : "valueMmscfd")}
                                     </th>
                                 )}
 

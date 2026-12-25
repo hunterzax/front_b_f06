@@ -311,11 +311,11 @@ const TableEachZone: React.FC<any> = ({ type, tableData, tableHeader, isLoading,
 
     useEffect(() => {
         if (tabMain === 0) {
-            setSortedData((tempData || []).slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage));
+            setSortedData((tempData || []));
         } else {
-            setSortedData((tempDataConcept || []).slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage));
+            setSortedData((tempDataConcept || []));
         }
-    }, [tabMain, currentPage, itemsPerPage, zoneText, tempData, tempDataConcept]);
+    }, [tabMain, zoneText, tempData, tempDataConcept]);
 
 
     const [dataCTvalidate, setDataCTvalidate] = useState<any[]>([]);
@@ -361,7 +361,7 @@ const TableEachZone: React.FC<any> = ({ type, tableData, tableHeader, isLoading,
 
     useEffect(() => {
         setPaginationData((sortedData || []).slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage));
-    }, [sortedData])
+    }, [sortedData, currentPage, itemsPerPage])
 
     return (<div className="h-full">
 

@@ -259,7 +259,7 @@ const DatePickaSearch: React.FC<DatePickerSectionProps> = ({
     <section className="relative z-15">
       <label className="mb-2 text-[14px] text-[#58585A] flex items-center gap-2">
         {label}
-        {disabledTooltipInfo == true && (placeHolder === "Select Start Date" || placeHolder === "Start Date" || placeHolder === "Select End Date" || placeHolder === "End Date") && (
+        {disabledTooltipInfo == true && (placeHolder === "Select Start Date" || placeHolder === "Start Date" || placeHolder === "Select End Date" || placeHolder === "End Date" || placeHolder === "Select Created Date" || placeHolder === "Select Deleted Date") && (
           <CustomTooltip
             title={
               <div>
@@ -267,6 +267,14 @@ const DatePickaSearch: React.FC<DatePickerSectionProps> = ({
                   <p className="text-[#464255] font-light">
                     {/* {`The start date filter will search for data where the start date is on or before the selected date.`} */}
                     {`Select the filter Start Date to display records with an End Date on or after that date.`}
+                  </p>
+                ) : placeHolder === "Select Created Date" ? (
+                  <p className="text-[#464255] font-light">
+                    {`Select the filter Created Date to display records with an Deleted Date on or after that date.`}
+                  </p>
+                ) : placeHolder === "Select Deleted Date" ? (
+                  <p className="text-[#464255] font-light">
+                    {`Select the filter Deleted Date to display records with an Created Date on or before that date.`}
                   </p>
                 ) : (
                   <p className="text-[#464255] font-light">

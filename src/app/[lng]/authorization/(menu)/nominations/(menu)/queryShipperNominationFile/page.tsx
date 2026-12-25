@@ -67,7 +67,7 @@ const ClientPage = () => {
       return null
     }
 
-    const foundStatus = nominationStatMaster?.data?.find(
+    const foundStatus = (Array.isArray(nominationStatMaster?.data) ? nominationStatMaster?.data : []).find(
       (item: any) =>
         item?.name?.trim()?.toLowerCase() ===
         status_from_somewhere_else?.trim()?.toLowerCase()

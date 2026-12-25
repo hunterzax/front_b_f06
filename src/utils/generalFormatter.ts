@@ -5,6 +5,7 @@ import timezone from 'dayjs/plugin/timezone'
 import isBetween from 'dayjs/plugin/isBetween'
 import XLSXStyle from 'xlsx-js-style'
 import {setCookie} from './cookie'
+import {decryptData} from './encryptionData'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import {
   transformASR,
@@ -117,6 +118,7 @@ export const iconButtonClassBtnGeneral =
 
 const errorStatusCodes = [401, 500, 412, 403]
 const color_chart = ['#A8EAFF', '#E69F00', '#823E00', '#9FD695', '#F29D7F', '#F2657D', '#3ECBC4', '#FFC43F', '#3E70FF']
+const CHART_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -279,6 +281,26 @@ export const findRightByMenuName = (menu_name: string, user_dt: any) => {
 // เอาไว้หาว่า user มีสิทธิในเมนูนั้น ๆ หรือเปล่า
 // แล้ว return เป็นสิทธิของหน้าเมนูไป
 // จริง ๆ มันเหมือนอันข้างบนเลยแฮะ
+export const resolveMenuPermission = (menuName: string, userDT: any) => {
+  try {
+    const permission = findRoleConfigByMenuName(menuName, userDT)
+    if (permission) return permission
+
+    if (typeof window === 'undefined') return null
+
+    let user_permission: any = localStorage?.getItem('k3a9r2b6m7t0x5w1s8j')
+    user_permission = user_permission ? decryptData(user_permission) : null
+    user_permission = user_permission ? JSON.parse(user_permission) : null
+
+    if (user_permission?.role_config) {
+      return generateUserPermission(user_permission)
+    }
+  } catch (error) {
+    return null
+  }
+  return null
+}
+
 export const findRoleConfigByMenuName = (menu_name: string, user_dt: any) => {
   const find_role_menu = (user_dt?.account_manage[0]?.account_role[0]?.role?.menus_config || []).find((item: any) => item.menus.name == menu_name)
   if (find_role_menu) {
@@ -444,8 +466,7 @@ export const isInPastOrCurrentMonth = (start: string, end: string) => {
 export const formatMonth = (monthString: any) => {
   if (monthString) {
     const [day, month, year] = monthString.split('/')
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    return `${monthNames[parseInt(month) - 1]} ${year}`
+    return `${CHART_MONTH_NAMES[parseInt(month) - 1]} ${year}`
   }
 }
 
@@ -453,10 +474,9 @@ export const formatMonth = (monthString: any) => {
 export const formatDay = (dayString: any) => {
   if (dayString) {
     const [day, month, year] = dayString.split('/')
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     // Format day to ensure it stays two digits
     const formattedDay = day.padStart(2, '0')
-    return `${formattedDay} ${monthNames[parseInt(month) - 1]} ${year}`
+    return `${formattedDay} ${CHART_MONTH_NAMES[parseInt(month) - 1]} ${year}`
     // return `${day} ${monthNames[parseInt(month) - 1]} ${year}`;
   }
 }
@@ -2662,7 +2682,7 @@ export const exportShipperNomReportAll = (exportData?: any, name?: any, extra_ob
   // ✅ ข้อมูลข้างบน
   const customHeaderRow = ['Gas Day', 'Shipper Name', 'Area']
   // const customDataRow = [extra_obj?.tableData?.gas_day, extra_obj?.tableData?.shipper_name, extra_obj?.tableData?.area_text];
-  const customDataRow = [extra_obj?.date ? extra_obj?.date : extra_obj?.tableData?.gas_day, extra_obj?.tableData?.shipper_name, extra_obj?.tableData?.area_text] // https://app.clickup.com/t/86etzchbz
+  const customDataRow = [(extra_obj?.gDay ? extra_obj?.gDay : extra_obj?.date ? extra_obj?.date : extra_obj?.tableData?.gas_day), extra_obj?.tableData?.shipper_name, extra_obj?.tableData?.area_text] // https://app.clickup.com/t/86etzchbz
   const emptyRow: any = []
 
   // ✅ แทรกแถวก่อนข้อมูลจริง
@@ -2701,7 +2721,7 @@ export const exportShipperNomReportView = (exportData?: any, name?: any, extra_o
   // ✅ เตรียมแถวพิเศษ
   const customHeaderRow = ['Gas Day', 'Shipper Name']
   // item?.weeklyDay?.[["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][extra_obj?.subTabIndex]]?.gas_day_text
-  const customDataRow = [extra_obj?.tableData?.weeklyDay?.[['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][extra_obj?.subTabIndex]]?.gas_day_text, extra_obj?.tableData?.shipper_name]
+  const customDataRow = [(extra_obj?.gDay ? extra_obj?.gDay : extra_obj?.tableData?.weeklyDay?.[['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][extra_obj?.subTabIndex]]?.gas_day_text), extra_obj?.tableData?.shipper_name]
   const emptyRow: any = []
 
   // ✅ แทรกแถวก่อนข้อมูลจริง
@@ -4423,7 +4443,7 @@ const exportChartPlanningShortX = (data_to_export?: any, mode?: any) => {
 
   // 🔥 build range 15 เดือน (รวม start)
   const build15MonthRange = (startMonth: string) => {
-    const start = dayjs(startMonth, 'D/M/YYYY').startOf('month')
+    const start = dayjs(startMonth, 'DD/MM/BBBB').startOf('month')
     // const end = start.add(14, "month").endOf("month"); // ✅ FIX สำคัญ
     const end = start.add(data_to_export?.period ? data_to_export?.period : mode == 'each' ? month_count : month_count - 1, 'month').endOf('month')
 
@@ -4446,9 +4466,7 @@ const exportChartPlanningShortX = (data_to_export?: any, mode?: any) => {
 
     const d = dayjs(`${yearCE}-${month}-${day}`)
 
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-    // return `${String(day).padStart(2, "0")} ${monthNames[d.month()]} ${yearCE}`;
+    // return `${String(day).padStart(2, "0")} ${CHART_MONTH_NAMES[d.month()]} ${yearCE}`;
     // return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year - 543}` // https://app.clickup.com/t/86ert2k3d
     return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}` // https://app.clickup.com/t/86ert2k3d https://app.clickup.com/t/86ev5f6zk
   }
@@ -4483,29 +4501,13 @@ const exportChartPlanningShortX = (data_to_export?: any, mode?: any) => {
         const valueByDay = new Map<string, any>()
 
         entry.day.forEach((d: string, i: number) => {
-          const [day, month, year] = d.split('/').map(Number)
-          // const yearCE = year > 2400 ? year - 543 : year;
-          const yearCE = year
-
-          const key = dayjs(`${yearCE}-${month}-${day}`).format('DD/MM/YYYY') // 🔥 normalize
-
-          valueByDay.set(key, entry.value?.[i])
+          valueByDay.set(d, entry.value?.[i])
         })
 
         newRange.forEach((d: string) => {
-          const [day, month, year] = d.split('/').map(Number)
-          // const yearCE = year > 2400 ? year - 543 : year;
-          const yearCE = year
-
-          const normalized = dayjs(`${yearCE}-${month}-${day}`).format('DD/MM/YYYY')
-          const [d_, m_, y_] = normalized.split('/')
-          const normalized_ = dayjs(`${d_}/${m_}/${Number(y_) - 543}`, 'DD/MM/YYYY').format('DD/MM/YYYY')
-
-          // console.log('normalized : ', normalized);
-          // console.log('valueByDay : ', valueByDay);
           // const key = formatExcelHeader(d); // เอาไว้เป็น header
-          const key_ = normalized_ // เอาไว้เป็น header
-          const val = valueByDay.get(normalized_)
+          const key_ = d // เอาไว้เป็น header
+          const val = valueByDay.get(d)
 
           // row[key] = val == null ? "" : val;
           // row[key] = val == null ? "" : formatNumberThreeDecimal(val);
@@ -5481,9 +5483,21 @@ export const roundNumber = (qtyStr: any) => {
 }
 
 // add thousand separator
-export const formatNumber = (number: any) => {
-  if (number === null || number === undefined) return ''
-  return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+// export const formatNumber = (number: any) => {
+//   if (number === null || number === undefined) return ''
+//   return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+// }
+
+export const formatNumber = (value: any) => {
+  if (value === null || value === undefined || value === '') return ''
+
+  const [integerPart, decimalPart] = String(value).split('.')
+
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+  return decimalPart !== undefined
+    ? `${formattedInteger}.${decimalPart}`
+    : formattedInteger
 }
 
 export const formatNumberNoDecimal = (number: any) => {
@@ -7672,25 +7686,22 @@ export const generateNext24Months = (srchStartDate?: any) => {
 }
 
 export const generateDaysFromFutureMonth = (srchStartDate?: any, rangeMonth?: any) => {
-  const today = srchStartDate ? new Date(srchStartDate) : new Date()
-  today.setDate(1) // Set the date to the 1st of the current month
+  const parsed = srchStartDate ? dayjs(srchStartDate) : dayjs()
+  // ยึดวันที่ 1 ตามเวลาไทย ไม่ใช้ timezone ของเครื่อง และไม่ใช้ setMonth
+  // setMonth จะกระโดดข้ามกุมภาพันธ์เมื่อวันในเดือนเป็น 29–31 เช่น 30 Jan -> 2 Mar
+  const start = (parsed.isValid() ? parsed : dayjs()).tz('Asia/Bangkok').startOf('month')
+  const loopMonth = Number(rangeMonth) > 0 ? Math.floor(Number(rangeMonth)) : 4
   const result: string[] = []
 
-  const loop_month = rangeMonth ? rangeMonth : 4
-
-  for (let i = 0; i < loop_month; i++) {
-    const year = today.getFullYear()
-    const month = today.getMonth() // 0-indexed (Jan = 0, Feb = 1, etc.)
-    const daysInMonth = new Date(year, month + 1, 0).getDate() // Get total days in the month
+  for (let i = 0; i < loopMonth; i++) {
+    const cursor = start.add(i, 'month')
+    const year = cursor.year()
+    const monthName = CHART_MONTH_NAMES[cursor.month()]
+    const daysInMonth = cursor.daysInMonth()
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const dayFormatted = String(day).padStart(2, '0') // Format as "01", "02", etc.
-      const monthName = today.toLocaleString('en-US', {month: 'short'}) // "Feb", "Mar", etc.
-      result.push(`${dayFormatted} ${monthName} ${year}`)
+      result.push(`${String(day).padStart(2, '0')} ${monthName} ${year}`)
     }
-
-    // Move to the first day of the next month
-    today.setMonth(today.getMonth() + 1)
   }
 
   return result
@@ -7732,8 +7743,6 @@ export const generateMonthLabels = (startDate: string, monthsToAdd: number = 4):
   // เริ่มที่วันแรกของเดือนของ startDate
   const cursor = new Date(yyyy, mm - 1, 1)
 
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
   for (let k = 0; k < monthsToAdd; k++) {
     const y = cursor.getFullYear()
     const m = cursor.getMonth() // 0-11
@@ -7741,7 +7750,7 @@ export const generateMonthLabels = (startDate: string, monthsToAdd: number = 4):
 
     for (let day = 1; day <= daysInMonth; day++) {
       const formattedDay = String(day).padStart(2, '0')
-      labels.push(`${formattedDay} ${monthNames[m]} ${y}`)
+      labels.push(`${formattedDay} ${CHART_MONTH_NAMES[m]} ${y}`)
     }
 
     // ขยับไปเดือนถัดไป
@@ -9286,458 +9295,6 @@ export const sumDataNomShipperReport = (data_for_sum: any[]) => {
   return Array.from(grouped.values())
 }
 
-// / 24
-export const sumDataNomShipperReportNo = (data_for_sum: any[]) => {
-  if (!Array.isArray(data_for_sum) || data_for_sum.length === 0) {
-    return []
-  }
-
-  const keysToMatch = ['1', '2', '3', '6', '9']
-
-  const keysToSum = Array.from({length: 37 - 14 + 1}, (_, index) => String(index + 14))
-
-  const wiKey = '11'
-  const hvKey = '12'
-  const sgKey = '13'
-  const totalKey = '38'
-
-  const norm = (value: any) => (typeof value === 'string' ? value.trim() : value == null ? '' : String(value))
-
-  const hasNumericValue = (value: any): boolean => {
-    if (value === null || value === undefined) {
-      return false
-    }
-
-    if (typeof value === 'string') {
-      const text = value.replace(/,/g, '').trim()
-
-      if (text === '' || text === '-') {
-        return false
-      }
-
-      return Number.isFinite(Number(text))
-    }
-
-    return typeof value === 'number' && Number.isFinite(value)
-  }
-
-  const toNumber = (value: any): number => {
-    if (typeof value === 'number') {
-      return Number.isFinite(value) ? value : 0
-    }
-
-    if (typeof value !== 'string') {
-      return 0
-    }
-
-    const text = value.replace(/,/g, '').trim()
-
-    if (text === '' || text === '-') {
-      return 0
-    }
-
-    const numberValue = Number(text)
-
-    return Number.isFinite(numberValue) ? numberValue : 0
-  }
-
-  const fmt3 = (value: number) =>
-    value.toLocaleString('en-US', {
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3
-    })
-
-  const sumKey14To37 = (dataTemp: any): number => {
-    return keysToSum.reduce((total, key) => {
-      return total + toNumber(dataTemp?.[key])
-    }, 0)
-  }
-
-  const grouped = new Map<string, any>()
-
-  const hvSgGrouped = new Map<
-    string,
-    {
-      sumHvMultilyByVolumn: number
-      sumSgMultilyByVolumn: number
-      hvVolume: number
-      sgVolume: number
-      hasHv: boolean
-      hasSg: boolean
-    }
-  >()
-
-  /**
-   * เก็บ Total Volume จริง
-   *
-   * สำคัญสำหรับ Weekly -> Daily
-   * เพราะไม่ควรใช้:
-   *
-   * round(daily / 24) * 24
-   *
-   * ในการหา key 38
-   */
-  const totalVolumeGrouped = new Map<string, number>()
-
-  const numDay_ = (gasDay: any) => {
-    const dayMap: Record<number, number> = {
-      0: 14, // Sunday
-      1: 15, // Monday
-      2: 16, // Tuesday
-      3: 17, // Wednesday
-      4: 18, // Thursday
-      5: 19, // Friday
-      6: 20 // Saturday
-    }
-
-    return dayMap[dayjs(gasDay, 'DD/MM/YYYY').day()]
-  }
-
-  /*
-   * ============================================
-   * STEP 1
-   * ============================================
-   */
-  for (const item of data_for_sum) {
-    const originalDt = item?.data_temp ?? {}
-
-    const dayKey = String(numDay_(item?.gas_day))
-
-    const isDaily = item?.nom?.nomination_type_id === 1
-    console.log('isDaily : ', isDaily);
-    if (!isDaily) {
-    console.log('========== WEEKLY ORIGINAL START ==========')
-
-    console.log('gas_day :', item?.gas_day)
-    console.log('nomination_type_id :', item?.nom?.nomination_type_id)
-
-    console.log('dayKey :', dayKey)
-
-    console.log('original data_temp :', originalDt)
-
-    console.log('Weekly Day Values :', {
-        Sunday_14: originalDt?.['14'],
-        Monday_15: originalDt?.['15'],
-        Tuesday_16: originalDt?.['16'],
-        Wednesday_17: originalDt?.['17'],
-        Thursday_18: originalDt?.['18'],
-        Friday_19: originalDt?.['19'],
-        Saturday_20: originalDt?.['20']
-    })
-
-    console.log(
-        'selected weekly value originalDt[dayKey] :',
-        originalDt?.[dayKey]
-    )
-
-    console.log(
-        'selected weekly value toNumber :',
-        toNumber(originalDt?.[dayKey])
-    )
-
-    console.log('========== WEEKLY ORIGINAL END ==========')
-    }
-
-    /*
-        * Daily
-        * - 14-37 เป็นรายชั่วโมงอยู่แล้ว
-        *
-        * Weekly
-        * - originalDt[dayKey] ถูก /24 มาแล้วจากต้นทาง
-        * - ดังนั้นค่าที่ได้คือ hourly volume อยู่แล้ว
-        */
-        const selectedVolume = isDaily
-        ? sumKey14To37(originalDt)
-        : toNumber(originalDt?.[dayKey])
-
-        /*
-        * ส่วนนี้คง logic เดิมไว้
-        * เพื่อไม่กระทบ HV / SG / WI ที่ตอนนี้ถูกแล้ว
-        */
-        const viValue = roundTo3(selectedVolume)
-
-        const dt = {
-        ...originalDt
-        }
-
-        if (!isDaily) {
-        /*
-        * ห้าม /24 ซ้ำ
-        */
-        const hourlyVolume = selectedVolume
-
-        for (const key of keysToSum) {
-            dt[key] = hourlyVolume
-        }
-        }
-
-    const hasHv = hasNumericValue(originalDt?.[hvKey])
-
-    const hasSg = hasNumericValue(originalDt?.[sgKey])
-
-    const hvValue = hasHv ? roundTo3(toNumber(originalDt?.[hvKey])) : null
-
-    const sgValue = hasSg ? roundTo4(toNumber(originalDt?.[sgKey])) : null
-
-    const hvMultilyByVolumn = hvValue === null ? 0 : hvValue * viValue
-
-    const sgMultilyByVolumn = sgValue === null ? 0 : sgValue * viValue
-
-    const groupKey = JSON.stringify(keysToMatch.map((key) => norm(dt?.[key])))
-
-    /*
-     * ==========================================
-     * ROW แรกของ Group
-     * ==========================================
-     */
-    if (!grouped.has(groupKey)) {
-      const newItem = JSON.parse(JSON.stringify(item))
-
-      /*
-       * สำคัญ
-       *
-       * ใช้ dt ที่ Weekly -> Daily แล้ว
-       */
-      newItem.data_temp = {
-        ...newItem.data_temp,
-        ...dt
-      }
-
-      grouped.set(groupKey, newItem)
-
-      /*
-       * เก็บ Total จริง
-       *
-       * Weekly จะเก็บค่า dailyVolume ก่อน /24
-       */
-      const totalVolume = isDaily
-        ? selectedVolume
-        : selectedVolume * 24
-
-        totalVolumeGrouped.set(
-        groupKey,
-        totalVolume
-        )
-
-      hvSgGrouped.set(groupKey, {
-        sumHvMultilyByVolumn: hvMultilyByVolumn,
-
-        sumSgMultilyByVolumn: sgMultilyByVolumn,
-
-        hvVolume: hasHv ? viValue : 0,
-
-        sgVolume: hasSg ? viValue : 0,
-
-        hasHv,
-        hasSg
-      })
-
-      continue
-    }
-
-    /*
-     * ==========================================
-     * ROW ถัดไปใน Group
-     * ==========================================
-     */
-    const existing = grouped.get(groupKey)
-
-    /*
-     * รวม Hour 14-37
-     *
-     * Daily:
-     * เอาค่า hour จริงมารวม
-     *
-     * Weekly:
-     * เป็น dailyVolume / 24 แล้ว
-     */
-    // for (const key of keysToSum) {
-    //   const existingValue = toNumber(existing?.data_temp?.[key])
-
-    //   const currentValue = toNumber(dt?.[key])
-
-    //   /*
-    //    * เก็บเป็น number ไปก่อน
-    //    *
-    //    * อย่า fmt3 ตอนนี้
-    //    * ป้องกัน rounding error สะสม
-    //    */
-    //   existing.data_temp[key] = existingValue + currentValue
-    // }
-    for (const key of keysToSum) {
-    const existingValue = toNumber(existing?.data_temp?.[key])
-    const currentValue = toNumber(dt?.[key])
-
-    const resultValue =
-        existingValue + currentValue
-
-    if (key === '14') {
-        console.log('========== SUM KEY 14 ==========')
-
-        console.log('groupKey:', groupKey)
-
-        console.log('item:', {
-        gas_day: item?.gas_day,
-        nomination_type_id:
-            item?.nom?.nomination_type_id,
-
-        key1: dt?.['1'],
-        key2: dt?.['2'],
-        key3: dt?.['3'],
-        key6: dt?.['6'],
-        key9: dt?.['9']
-        })
-
-        console.log('isDaily:', isDaily)
-
-        console.log(
-        'originalDt[14]:',
-        originalDt?.['14']
-        )
-
-        console.log(
-        'selectedVolume:',
-        selectedVolume
-        )
-
-        console.log(
-        'dt[14] currentValue:',
-        currentValue
-        )
-
-        console.log(
-        'existing.data_temp[14] BEFORE:',
-        existingValue
-        )
-
-        console.log(
-        'RESULT key14:',
-        resultValue
-        )
-
-        console.log(
-        '================================'
-        )
-    }
-
-    if (existing?.data_temp) {
-        existing.data_temp[key] = resultValue
-      }
-    }
-
-    /*
-     * Total จริง
-     */
-    const totalVolume = isDaily
-        ? selectedVolume
-        : selectedVolume * 24
-
-        totalVolumeGrouped.set(
-        groupKey,
-        (totalVolumeGrouped.get(groupKey) ?? 0) + totalVolume
-        )
-
-    /*
-     * Weighted HV / SG
-     */
-    const hvSgExisting = hvSgGrouped.get(groupKey)
-
-    if (hvSgExisting) {
-      if (hasHv) {
-        hvSgExisting.sumHvMultilyByVolumn += hvMultilyByVolumn
-
-        hvSgExisting.hvVolume += viValue
-
-        hvSgExisting.hasHv = true
-      }
-
-      if (hasSg) {
-        hvSgExisting.sumSgMultilyByVolumn += sgMultilyByVolumn
-
-        hvSgExisting.sgVolume += viValue
-
-        hvSgExisting.hasSg = true
-      }
-
-      hvSgGrouped.set(groupKey, hvSgExisting)
-    }
-
-    grouped.set(groupKey, existing)
-  }
-
-  /*
-   * ============================================
-   * STEP 2
-   * Format Volume 14-37 + Total 38
-   * ============================================
-   */
-  grouped.forEach((existing, groupKey) => {
-    /*
-     * Hour 14-37
-     *
-     * ค่อย round ตอนสุดท้าย
-     */
-    if (existing?.data_temp) {
-      const dt: any = existing.data_temp;
-      for (const key of keysToSum) {
-        if (dt) dt[key] = fmt3(toNumber(dt?.[key]));
-      }
-    }
-
-    /*
-     * key 38
-     *
-     * ใช้ Total จริง
-     * ไม่ใช่ sum ค่า hourly หลัง round
-     */
-    const totalValue = totalVolumeGrouped.get(groupKey) ?? 0
-
-    if (existing?.data_temp) {
-      existing.data_temp[totalKey] = fmt3(totalValue)
-    }
-
-    grouped.set(groupKey, existing)
-  })
-
-  /*
-   * ============================================
-   * STEP 3
-   * Weighted HV / SG / WI
-   * ============================================
-   */
-  hvSgGrouped.forEach((value, groupKey) => {
-    const existing = grouped.get(groupKey)
-
-    if (!existing) return
-
-    /*
-     * Weighted Average HV
-     */
-    const avgHv = value.hasHv && value.hvVolume !== 0 ? value.sumHvMultilyByVolumn / value.hvVolume : null
-
-    /*
-     * Weighted Average SG
-     */
-    const avgSg = value.hasSg && value.sgVolume !== 0 ? value.sumSgMultilyByVolumn / value.sgVolume : null
-
-    existing.data_temp[hvKey] = avgHv !== null ? roundTo3(avgHv) : null
-
-    existing.data_temp[sgKey] = avgSg !== null ? roundTo4(avgSg) : null
-
-    /*
-     * WI
-     */
-    if (avgHv === null || avgSg === null || avgSg <= 0) {
-      existing.data_temp[wiKey] = null
-    } else {
-      existing.data_temp[wiKey] = roundTo3(avgHv / 0.982596 / Math.sqrt(avgSg))
-    }
-
-    grouped.set(groupKey, existing)
-  })
-
-  return Array.from(grouped.values())
-}
 
 export const sumDataNomShipperReportConcept = (data_for_sum: any[]) => {
   if (!Array.isArray(data_for_sum) || data_for_sum.length === 0) {
@@ -10914,10 +10471,10 @@ const generateRowsFromLast = (
         let runningKey = baseKey;
         for (let g = 0; g < numberOfGroups; g++) {
             // ช่วง key ของกลุ่มนี้ในแถวเดิม เช่น กลุ่ม 0 = 7..10, กลุ่ม 1 = 11..14
-            const firstKey = baseKey + (keysPerGroup * g)
-            const lastKey = baseKey + (keysPerGroup * (g + 1)) - 1
-            const firstValue = row[firstKey] // ค่าวันแรกของกลุ่ม ใช้เติมวันที่ใหม่ / ค่าว่าง
-            const lastValue = row[lastKey] // ค่าวันสุดท้ายของกลุ่ม ใช้เติมวันที่ใหม่ / ค่าว่าง
+            const firstKey = baseKey + (keysPerGroup * g);
+            const lastKey = baseKey + (keysPerGroup * (g + 1)) - 1;
+            const firstValue = row[firstKey]; // ค่าวันแรกของกลุ่ม ใช้เติมวันที่ใหม่ / ค่าว่าง
+            const lastValue = row[lastKey]; // ค่าวันสุดท้ายของกลุ่ม ใช้เติมวันที่ใหม่ / ค่าว่าง
 
             (newHeaders || [])?.map((newHeader: any) => {
                 let defaultValue = lastValue
@@ -12046,7 +11603,7 @@ export const underDevelopment = () => {
 }
 
 // ############### EVENT DOWNLOAD PDF  TSO VIEW Offspec ###############
-export const handleDownloadPDFTsoView = async (doc_no: any, document_id: any, user_id: any, shipper_id: any) => {
+export const handleDownloadPDFTsoView = async (doc_no: any, document_id: any, user_id: any, shipper_id: any, fileName?: string) => {
   try {
     const res_pdf = await getServiceArrayBuffer(`/master/event/offspec-gas/${doc_no}/pdf/tsoview/${document_id}?userId=${user_id ? user_id : '0'}&shipperId=${shipper_id}`)
     const blob = new Blob([res_pdf.data], {type: 'application/pdf'})
@@ -12054,7 +11611,7 @@ export const handleDownloadPDFTsoView = async (doc_no: any, document_id: any, us
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `document_${document_id}.pdf` // ตั้งชื่อไฟล์
+    a.download = fileName ?? `document_${document_id}.pdf` // ตั้งชื่อไฟล์
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -12066,7 +11623,7 @@ export const handleDownloadPDFTsoView = async (doc_no: any, document_id: any, us
 }
 
 // ############### EVENT DOWNLOAD PDF  TSO VIEW EMERGENCY ###############
-export const handleDownloadPDFTsoViewEmer = async (doc_no: any, document_id: any, user_id: any, shipper_id: any) => {
+export const handleDownloadPDFTsoViewEmer = async (doc_no: any, document_id: any, user_id: any, shipper_id: any, fileName?: string) => {
   try {
     // master/event/emer/doc39/pdf/tsoview/30?userId=0&shipperId=62
     const res_pdf = await getServiceArrayBuffer(`/master/event/emer/${doc_no}/pdf/tsoview/${document_id}?userId=${user_id ? user_id : '0'}&shipperId=${shipper_id}`)
@@ -12075,7 +11632,7 @@ export const handleDownloadPDFTsoViewEmer = async (doc_no: any, document_id: any
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `document_${document_id}.pdf` // ตั้งชื่อไฟล์
+    a.download = fileName ?? `document_${document_id}.pdf` // ตั้งชื่อไฟล์
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -12087,7 +11644,7 @@ export const handleDownloadPDFTsoViewEmer = async (doc_no: any, document_id: any
 }
 
 // ############### EVENT DOWNLOAD PDF  TSO VIEW OF/IF ###############
-export const handleDownloadPDFTsoViewOfIf = async (doc_no: any, document_id: any, user_id: any, shipper_id: any) => {
+export const handleDownloadPDFTsoViewOfIf = async (doc_no: any, document_id: any, user_id: any, shipper_id: any, fileName?: string) => {
   try {
     // master/event/emer/doc39/pdf/tsoview/30?userId=0&shipperId=62
     const res_pdf = await getServiceArrayBuffer(`/master/event/ofo/${doc_no}/pdf/tsoview/${document_id}?userId=${user_id ? user_id : '0'}&shipperId=${shipper_id}`)
@@ -12096,7 +11653,7 @@ export const handleDownloadPDFTsoViewOfIf = async (doc_no: any, document_id: any
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `document_${document_id}.pdf` // ตั้งชื่อไฟล์
+    a.download = fileName ?? `document_${document_id}.pdf` // ตั้งชื่อไฟล์
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -12154,7 +11711,7 @@ export const handleDownloadPDF = async (doc_no: any, document_id: any) => {
 }
 
 // ############### EVENT DOWNLOAD PDF OR ZIP IN MAIN TABLE EMERGENCY ###############
-export const handleDownloadPDFEmer = async (doc_no: any, document_id: any) => {
+export const handleDownloadPDFEmer = async (doc_no: any, document_id: any, fileName?: string) => {
   try {
     const res_pdf = await getServiceArrayBuffer(`/master/event/emer/${doc_no}/pdf/${document_id}`)
 
@@ -12189,7 +11746,7 @@ export const handleDownloadPDFEmer = async (doc_no: any, document_id: any) => {
     const a = document.createElement('a')
     a.href = url
     // a.download = `document_${document_id}.${fileExtension}`;
-    a.download = `${dayjs().format('YYYY')}_EMER_${pad4(document_id)}.${fileExtension}`
+    a.download = fileName ? `${fileName}.${fileExtension}` : `${dayjs().format('YYYY')}_EMER_${pad4(document_id)}.${fileExtension}`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -12201,7 +11758,7 @@ export const handleDownloadPDFEmer = async (doc_no: any, document_id: any) => {
 }
 
 // ############### EVENT DOWNLOAD PDF OR ZIP IN MAIN TABLE OF/IF ###############
-export const handleDownloadPDFOfIf = async (doc_no: any, document_id: any) => {
+export const handleDownloadPDFOfIf = async (doc_no: any, document_id: any, fileName?: string) => {
   try {
     const res_pdf = await getServiceArrayBuffer(`/master/event/ofo/${doc_no}/pdf/${document_id}`)
     const buffer = new Uint8Array(res_pdf.data)
@@ -12235,7 +11792,7 @@ export const handleDownloadPDFOfIf = async (doc_no: any, document_id: any) => {
     const a = document.createElement('a')
     a.href = url
     // a.download = `document_${doc_no}.${fileExtension}`;
-    a.download = `${dayjs().format('YYYY')}_OFIF_${pad4(document_id)}.${fileExtension}`
+    a.download = fileName ? `${fileName}.${fileExtension}` : `${dayjs().format('YYYY')}_OFIF_${pad4(document_id)}.${fileExtension}`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -13107,49 +12664,7 @@ export const addTotalPerRow = <T extends Record<string, any>>(rows: T[]) =>
     }
   })
 
-// #region Check overlap
-// CHECK OVERLAP
-// เช็คว่า payload มี start_date และ end_date overlap กับ dataTableX หรือเปล่า
-// ถ้า dataTableX มีซักตัวที่ end_date เป็น null หรือ payload มัน overlap ให้ return true
-type RowType = {
-  start_date: string // ISO หรือ YYYY-MM-DD
-  end_date: string | null // ISO/วันที่ หรือ null = เปิดอยู่
-}
-
-type PayloadType = {start_date: string; end_date: string | null}
-
-const parseDate = (s: string, asEnd = false): number => {
-  // ถ้าเป็นรูปแบบ YYYY-MM-DD ให้ตีความเป็นต้นวัน/สิ้นวันแบบ local-agnostic (ใช้ UTC แล้วเลื่อนเวลา)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    const [y, m, d] = s.split('-').map(Number)
-    const date = new Date(Date.UTC(y, m - 1, d, asEnd ? 23 : 0, asEnd ? 59 : 0, asEnd ? 59 : 0, asEnd ? 999 : 0))
-    return date.getTime()
-  }
-  // กรณีเป็น ISO (มีเวลา/Z) ปล่อยให้ Date parse ตามปกติ (UTC-safe)
-  return new Date(s).getTime()
-}
-
-const toRangeK = (start: string, end: string | null) => {
-  const s = parseDate(start, false)
-  const e = end == null ? Number.POSITIVE_INFINITY : parseDate(end, true)
-  return [s, e] as const
-}
-
-// ถ้า dataTableX มีสักตัว end_date == null หรือช่วงของ payload ซ้อนทับกับช่วงของรายการไหนสักตัว ⇒ true
-export const hasAnyOpenOrOverlap = (payload: PayloadType, dataTableX: RowType[]): boolean => {
-  const [pStart, pEnd] = toRangeK(payload.start_date, payload.end_date)
-
-  for (const row of dataTableX) {
-    if (row.end_date == null) return true // มีรายการเปิดอยู่ทันทีผ่านเงื่อนไข
-
-    const [rStart, rEnd] = toRangeK(row.start_date, row.end_date)
-
-    // เช็ค overlap แบบ inclusive: [a1,b1] ∩ [a2,b2] ≠ ∅  ⇔  a1 <= b2 && a2 <= b1
-    const overlap = pStart <= rEnd && rStart <= pEnd
-    if (overlap) return true
-  }
-  return false
-}
+export {hasAnyOpenOrOverlap} from './hasAnyOpenOrOverlap'
 
 // #region checkbox daily mgn
 // สำหรับเช็ค nom deadline
@@ -17582,7 +17097,7 @@ export const exportToExcelAllShipperNominationReport = (arr:any) => {
         exportData = data
         break
     }
-  
+  // console.log('# exportData : ', exportData);
     if (type == 'shipper-nom-report-detail') {
       sheet_ = exportShipperNomReportDetail(exportData, nameSheet, extra_obj, "sheet")
     } else if (type == 'shipper-nom-report-view') {

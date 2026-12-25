@@ -258,15 +258,17 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             case "create":
 
                 let arrOkc: any = [];
+                if(modeLogin != "SSO Login"){
                 (selectedItems || []).forEach((e: any) => {
                     const find = (selectedItemsTemp || []).find((f: any) => { return f?.user === e?.user })
                     if (!find) {
                         // arrOkc.push(e?.user_data?.email)
-                        if (e?.mode_account_id !== 2) {
+                        if (e?.mode_account_id !== 2 && e?.user_data?.mode_account?.id !== 2) {
                             arrOkc.push(e?.user_data?.email)
                         }
                     }
                 })
+                }
 
                 let res_create = await postService('/master/account-manage/system-logi-config', dataPostReal);
                 if (res_create?.response?.data?.status === 400) {
@@ -295,18 +297,20 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
                 break;
             case "edit":
-                let arrOk: any = []
+                let arrOk: any = [];
 
-                ;(selectedItems || []).forEach((e: any) => {
-                    const find = (selectedItemsTemp || []).find((f: any) => f?.user === e?.user)
+                if(modeLogin != "SSO Login"){
+                    (selectedItems || []).forEach((e: any) => {
+                        const find = (selectedItemsTemp || []).find((f: any) => f?.user === e?.user)
                     if (!find) {
                         // R : Local Login  ไม่ควรได้รับ  email
                         // case > กด edit แล้ว add user ที่เป็น local อยู่แล้วเข้าไป ระบบยังส่งเมล์ให้ reset password อยู่ค่ะ https://app.clickup.com/t/86er0fngf
-                        if (e?.mode_account_id !== 2) {
+                            if (e?.mode_account_id !== 2 && e?.user_data?.mode_account?.id !== 2) {
                             arrOk.push(e?.user_data?.email)
                         }
                     }
                 })
+                }
 
                 const res_update = await putService(`/master/account-manage/system-logi-config-edit/${selectedId}`, dataPut);
                 const statusCodePut = res_update?.response?.data?.statusCode ?? res_update?.response?.data?.status ?? res_update?.status ?? res_update?.statusCode ?? res_update?.code ?? res_update?.response?.status;

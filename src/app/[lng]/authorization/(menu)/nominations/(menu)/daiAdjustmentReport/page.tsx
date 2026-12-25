@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Tune } from "@mui/icons-material"
-import { exportToExcelDailyAdjustReport, exportToExcelDailyAdjustReportTabDetail, filterItemsAllNullMmscfd, filterItemsAllNullMmscfd2, findRoleConfigByMenuName, formatNumberThreeDecimal, formatNumberThreeDecimalNoComma, generateUserPermission, groupByTimeAndPoint, groupByTimeAndPointTabTotal, keepEarliestPerValue, keepEarliestPerValueForZzz } from '@/utils/generalFormatter';
+import { exportToExcelDailyAdjustReport, exportToExcelDailyAdjustReportTabDetail, filterItemsAllNullMmscfd, filterItemsAllNullMmscfd2, findRoleConfigByMenuName, formatNumberSixDecimal, formatNumberSixDecimalNoComma, formatNumberThreeDecimal, formatNumberThreeDecimalNoComma, generateUserPermission, groupByTimeAndPoint, groupByTimeAndPointTabTotal, keepEarliestPerValue, keepEarliestPerValueForZzz } from '@/utils/generalFormatter';
 import CheckboxSearch2, { InputSearch } from '@/components/other/SearchForm';
 import SearchInput from "@/components/other/searchInput";
 import { getService, postService } from "@/utils/postService";
@@ -25,6 +25,7 @@ import TableTabTotal from "./form/tableTabTotal";
 import BtnGeneral from "@/components/other/btnGeneral";
 import { fetchZoneMasterSlice } from "@/utils/store/slices/zoneMasterSlice";
 import { fetchEntryExit } from "@/utils/store/slices/entryExitSlice";
+import { cascadingRound } from "@/utils/number";
 
 // แปลง "HH:MM" -> จำนวนนาทีตั้งแต่ 00:00
 const toMinutes = (t?: string | null) => {
@@ -250,8 +251,6 @@ const ClientPage: React.FC<ClientProps> = (props) => {
         }
     };
 
-    const [logDate, setlogDate] = useState<any>();
-
     // #region handleFieldSearch
     const handleFieldSearch = async (tab: any, option: any) => {
         // master/daily-adjustment/daily-adjustment-report
@@ -372,11 +371,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             }
             setDataTotalFilterForDropdownChoice(filteredDataTableTotalForDropdownChoice)
 
-            // 🔥ไม่ควร set ตัว ForSearch ทุกครั้งใหม่เพราะมันคือ Master ของ Data ที่ผ่านแค่วันที่เท่านั้น
-            if (dataTotalFilterForSearch?.length == 0 || (dataTotalFilterForSearch?.length > 0 && dateLog !== logDate)) {
                 setDataTotalFilterForSearch(filtered_data_table_total)
-                setlogDate(dateLog)
-            }
 
             // TAB TOTAL DATA CURRRENT
             // แถบ Total > Filter ยังไม่มีผลกับตารางบน และมีบาง filter ที่พอกด Filter แล้วทำให้ตารางแหว่ง https://app.clickup.com/t/86etu4pju
@@ -428,6 +423,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             }
             else{
                 setDataCurrentTotal([])
+                setDataCurrentTotalFilter([])
             }
         }
 
@@ -488,6 +484,15 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
     // #region LIKE SEARCH
     // ############### LIKE SEARCH ###############
+    const [clearSearch, setClearSearch] = useState<boolean>(false);
+    
+    const formatNumberWithComma = (num: number, maximumFractionDigits: number = 3) => {
+        return num.toLocaleString("en-US", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: maximumFractionDigits,
+        });
+    };
+
     const handleSearch = (query: string) => {
 
         const queryLower = query.replace(/\s+/g, '')?.toLowerCase().trim();
@@ -516,10 +521,18 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 // Filter timeShow based on query
                 const filteredTimeShow = item?.timeShow?.filter((ts: any) => {
                     const timeMatch = ts?.time?.replace(/\s+/g, '').toLowerCase().includes(queryLower);
-                    // const valueMatch = formatNumberThreeDecimal(ts?.value)?.toString().replace(/\s+/g, '').toLowerCase().includes(queryLower);
-                    const valueMmscfMatch = formatNumberThreeDecimal(ts?.valueMmscfd)?.toString().replace(/\s+/g, '').toLowerCase().includes(queryLower);
-
+                    if(tabMain == 1){
+                        const valueMatch = formatNumberThreeDecimalNoComma(ts?.value)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower) ||
+                            formatNumberThreeDecimal(ts?.value)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower) ||
+                            formatNumberWithComma(ts?.value)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower);
+                        return timeMatch || valueMatch;
+                    }
+                    else{
+                        const valueMmscfMatch = formatNumberSixDecimalNoComma(ts?.valueMmscfd)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower) ||
+                            formatNumberSixDecimal(ts?.valueMmscfd)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower) ||
+                            formatNumberWithComma(ts?.valueMmscfd, 6)?.toString()?.replace(/\s+/g, '')?.toLowerCase()?.includes(queryLower);
                     return timeMatch || valueMmscfMatch;
+                    }
                 });
 
                 // const filteredValue = filteredTimeShow?.filter((ts: any) => {
@@ -545,14 +558,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             }).filter(Boolean); // remove nulls
 
         setDataDetailFilter(filteredTable2);
-
-    };
-
-    const formatNumberWithComma = (num: number) => {
-        return num.toLocaleString("en-US", {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 3,
-        });
+        setCurrentPage(1);
     };
 
     const handleSearchTabTotal = (query: string) => {
@@ -573,28 +579,119 @@ const ClientPage: React.FC<ClientProps> = (props) => {
 
         // เก็บ time ที่มี match จาก valueMmscfd
         const matchedTimes = new Set<string>();
+        const matchedCurrentTimes = new Set<string>();
 
+        const decimalPlaces = tabMain == 1 ? 3 : 6;
         // สแกนหาค่าที่ match
         for (const row of dataTotalFilterForSearch ?? []) {
             for (const group of row?.groups ?? []) {
-                for (const item of group?.items ?? []) {
+                const items = group?.items ?? [];
+                const pointSum = items.reduce((sumEachPoint: number | undefined, item: any) => {
+                    const timeShowSum = (item?.timeShow ?? []).reduce((sum: number | null, ts: any) => {
+                        const val = tabMain == 1 ? row.time == 'Total' ? ts?.valuePerHour : ts?.value : row.time == 'Total' ? ts?.valueMmscfh : ts?.valueMmscfd;
+                        if (val || val == 0) {
+                            // ข้ามเคสที่ไม่ใช่ตัวเลข
+                            if (Number.isNaN(Number(val))) return sum;
+                            if (sum) {
+                                sum = cascadingRound(sum + val, decimalPlaces);
+                            }
+                            else {
+                                sum = val;
+                            }
+                        }
+                        return sum;
+                    }, null);
+
+                    if (timeShowSum || timeShowSum == 0) {
+                        if (sumEachPoint) {
+                            sumEachPoint = cascadingRound(sumEachPoint + timeShowSum, decimalPlaces);
+                        }
+                        else {
+                            sumEachPoint = timeShowSum;
+                        }
+                    }
+                    return sumEachPoint;
+                }, undefined);
+
+                for (const item of items) {
                     for (const ts of item?.timeShow ?? []) {
-                        const val = ts?.valueMmscfd;
+                        const val = tabMain == 1 ? row.time == 'Total' ? ts?.valuePerHour : ts?.value : row.time == 'Total' ? ts?.valueMmscfh : ts?.valueMmscfd;
 
                         // ข้ามเคสที่ไม่ใช่ตัวเลข
                         if (val === null || val === undefined || Number.isNaN(Number(val))) continue;
 
                         // ทำ candidate เป็นหลายฟอร์แมตให้ครอบคลุม
-                        const candidates = [
+                        const candidates = tabMain == 1 ? [
                             // norm(val), // raw toString
                             norm(formatNumberThreeDecimalNoComma(val)), // "1234.567"
                             norm(formatNumberThreeDecimal(val)),        // "1,234.567"
                             norm(formatNumberWithComma(val)),           // "1,234.567" หรือรูปแบบมีคอมมา
+                            norm(formatNumberThreeDecimalNoComma(pointSum)),
+                            norm(formatNumberThreeDecimal(pointSum)),
+                            norm(formatNumberWithComma(pointSum)),
+                        ]
+                        :
+                        [
+                            norm(formatNumberSixDecimalNoComma(val)), // "1234.567"
+                            norm(formatNumberSixDecimal(val)),        // "1,234.567"
+                            norm(formatNumberWithComma(val, 6)),
+                            norm(formatNumberSixDecimalNoComma(pointSum)),
+                            norm(formatNumberSixDecimal(pointSum)),
+                            norm(formatNumberWithComma(pointSum, 6)),
                         ];
 
                         if (candidates.some(s => s.includes(q))) {
                             matchedTimes.add(ts?.time);   // เก็บ time ที่เจอค่า
                         }
+                    }
+                }
+            }
+        }
+        for (const row of dataCurrentTotalFilter ?? []) {
+            for (const group of row?.groups ?? []) {
+                const items = group?.items ?? [];
+                const pointSum = items.reduce((sumEachPoint: number | undefined, item: any) => {
+                    let timeShowSum = tabMain == 1 ? row.time == 'Total' ? item?.timeShow ?.valuePerHour : item?.timeShow ?.value : row.time == 'Total' ? item?.timeShow ?.valueMmscfh : item?.timeShow?.valueMmscfd;
+
+                    if (timeShowSum || timeShowSum == 0) {
+                        if (sumEachPoint) {
+                            sumEachPoint = cascadingRound(sumEachPoint + timeShowSum, decimalPlaces);
+                        }
+                        else {
+                            sumEachPoint = timeShowSum;
+                        }
+                    }
+                    return sumEachPoint;
+                }, undefined);
+
+                for (const item of items) {
+                    const val = tabMain == 1 ? row.time == 'Total' ? item?.timeShow?.valuePerHour : item?.timeShow?.value : row.time == 'Total' ? item?.timeShow?.valueMmscfh : item?.timeShow?.valueMmscfd;
+
+                    // ข้ามเคสที่ไม่ใช่ตัวเลข
+                    if (val === null || val === undefined || Number.isNaN(Number(val))) continue;
+
+                    // ทำ candidate เป็นหลายฟอร์แมตให้ครอบคลุม
+                    const candidates = tabMain == 1 ? [
+                        // norm(val), // raw toString
+                        norm(formatNumberThreeDecimalNoComma(val)), // "1234.567"
+                        norm(formatNumberThreeDecimal(val)),        // "1,234.567"
+                        norm(formatNumberWithComma(val)),           // "1,234.567" หรือรูปแบบมีคอมมา
+                        norm(formatNumberThreeDecimalNoComma(pointSum)),
+                        norm(formatNumberThreeDecimal(pointSum)),
+                        norm(formatNumberWithComma(pointSum)),
+                    ]
+                    :
+                    [
+                        norm(formatNumberSixDecimalNoComma(val)), // "1234.567"
+                        norm(formatNumberSixDecimal(val)),        // "1,234.567"
+                        norm(formatNumberWithComma(val, 6)),
+                        norm(formatNumberSixDecimalNoComma(pointSum)),
+                        norm(formatNumberSixDecimal(pointSum)),
+                        norm(formatNumberWithComma(pointSum, 6)),
+                    ];
+
+                    if (candidates.some(s => s.includes(q))) {
+                        matchedCurrentTimes.add(item?.timeShow?.time);   // เก็บ time ที่เจอค่า
                     }
                 }
             }
@@ -610,7 +707,12 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             timeMatched(row?.time) || matchedTimes.has(row?.time)
         );
 
+        const filteredCurrent = (dataCurrentTotalFilter ?? []).filter((row: any) =>
+            timeMatched("now") || matchedCurrentTimes.has(row?.time)
+        );
+
         setDataTotalFilter(filtered);
+        setDataCurrentTotal(filteredCurrent);
     };
 
     // ############### DATA TABLE ###############
@@ -751,9 +853,11 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     // ############### TAB ###############
     const [tabMain, setTabMain] = useState(0);
     const handleChangeTabMain = (event: any, newValue: any) => {
+        setClearSearch(!clearSearch);
         setTabMain(newValue);
     };
     const handleTabChange = (event: any, newValue: any) => {
+        setClearSearch(!clearSearch);
         setTabIndex(newValue);
 
         let mode: any = newValue == 0 ? 'detail' : newValue == 1 && 'total';
@@ -1166,7 +1270,11 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     </div>
 
                     <div className="flex flex-wrap gap-2 justify-end">
-                        <SearchInput onSearch={tabIndex == 0 ? handleSearch : handleSearchTabTotal} />
+                        <SearchInput
+                            onSearch={tabIndex == 0 ? handleSearch : handleSearchTabTotal} 
+                            clear={clearSearch}
+                            onClear={() => {}}
+                        />
 
                         {
                             tabIndex == 0 && ( // EXPORT TAB DETAIL

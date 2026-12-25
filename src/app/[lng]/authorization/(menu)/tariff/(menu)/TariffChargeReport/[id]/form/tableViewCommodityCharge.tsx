@@ -231,11 +231,10 @@ const TableViewCommodityCharge: React.FC<TableProps> = ({ tableData, isLoading, 
                         </tr>
                     ))}
                 </tbody>
-
                 <tfoot className="sticky bottom-0 bg-gray-100 font-bold">
                     <tr className="font-bold bg-[#FFFEE0] h-[44px]">
                         <td className="p-2 text-center text-[#464255]">{`Total`}</td>
-                        <td className="px-2 py-1 text-[#464255] text-right">{formatNumber(tableDataTotal?.calc)}</td>
+                        <td className="px-2 py-1 text-[#464255] text-right">{formatNumber(tableDataTotal?.calc.toFixed(4))}</td>
 
                         {
                             canView &&

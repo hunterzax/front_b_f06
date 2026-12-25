@@ -129,7 +129,7 @@ const ChartEntry: React.FC<any> = ({ }) => {
     const fetchData = async () => {
         setIsLoading(false)
 
-        const idsArray = shipperGroupData?.data?.map((item: any) => item.id);
+        const idsArray = (Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => item.id);
 
         // กรอง area ที่หมด end_date และ start_date
         const presentDate = new Date(); // Get current date
@@ -336,7 +336,7 @@ const ChartEntry: React.FC<any> = ({ }) => {
         console.log('- - -');
 
         // ใหม่
-        const idsArray = shipperGroupData?.data?.map((item: any) => item.id);
+        const idsArray = (Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => item.id);
         let filter_string = `${userDT?.account_manage?.[0]?.user_type_id == 1 || userDT?.account_manage?.[0]?.user_type_id == 2 ? idsArray : userDT?.account_manage?.[0]?.group_id}` // ถ้าเป็น TSO เอา id shipper ทั้งหมดมาแสดง ถ้าเป็น shipper เอาแค่ของตัวเอง
 
         const url_ = `/master/capacity-dashboard/area-data-graph?id=[${srchShipper?.length > 0 ? srchShipper : filter_string}]&start_date=${start_date}&end_date=${end_date}`
@@ -900,7 +900,7 @@ const ChartEntry: React.FC<any> = ({ }) => {
                     // selectboxMode="multi"
                     type="select-multi-checkbox"
                     onChange={(e) => setSrchShipper(e.target.value)}
-                    options={shipperGroupData?.data?.map((item: any) => ({
+                    options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => ({
                         value: item.id,
                         label: item.name
                     }))}

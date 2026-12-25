@@ -278,7 +278,16 @@ const ClientPage: React.FC<ClientProps> = (props) => {
       fdInterface.id = filteredData?.id;
       fdInterface.term_type_id = filteredData?.term_type_id;
       fdInterface.group_id = filteredData?.group_id;
-      fdInterface.planning_file_submission_template_nom = filteredData?.planning_file_submission_template_nom;
+      const latestByPoint = new Map<string, any>();
+      (filteredData?.planning_file_submission_template_nom || []).forEach((item: any, index: number) => {
+        const pointName = item?.nomination_point?.nomination_point
+        const key = pointName == null || pointName === '' ? `__missing_${item?.id ?? index}` : String(pointName)
+        const current = latestByPoint.get(key)
+        if (!current || Number(item?.id) > Number(current?.id)) {
+          latestByPoint.set(key, item)
+        }
+      });
+      fdInterface.planning_file_submission_template_nom = Array.from(latestByPoint.values()); // เอาค่าที่ซ้ำกันออก
       fdInterface.start_date = filteredData?.start_date ? new Date(filteredData.start_date) : undefined;
       fdInterface.end_date = filteredData?.end_date ? new Date(filteredData.end_date) : null;
     }
@@ -434,7 +443,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             value={srchShipper}
             isDisabled={userDT?.account_manage?.[0]?.user_type_id == 3 ? true : false}
             onChange={(e) => setSrchShipper(e.target.value)}
-            options={(shipperGroupData?.data || [])?.map((item: any) => ({
+            options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : [])?.map((item: any) => ({
               value: item?.id,
               label: item?.name
             }))}

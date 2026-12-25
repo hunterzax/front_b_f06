@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {convertTimeStringToDate, cutUploadFileName, formatFormDate, formatNumberSixDecimalNoComma} from '@/utils/generalFormatter'
+import {convertTimeStringToDate, cutUploadFileName, formatFormDate, formatNumberSixDecimalNoComma, resolveMenuPermission} from '@/utils/generalFormatter'
 import dayjs from 'dayjs'
 import {SubmitHandler, useFieldArray, useForm} from 'react-hook-form'
 import ModalConfirmSave from '@/components/other/modalConfirmSave'
@@ -134,8 +134,9 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   const [documentId, setDocumentId] = useState('') // ID ของ Document 2
 
   const modeDraft = dataOpenDocument?.event_doc_status_id === 1 ? true : false
-  const isReadOnly = modeDraft ? false : mode === 'view' || mode == 'edit'
+  const isReadOnly = modeTemplate ? mode === 'view' : modeDraft ? false : mode === 'view' || mode == 'edit'
   const isShipper = modeDraft ? false : userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4 ? true : false
+  const userPermission = resolveMenuPermission('OFO/IF', userDT)
 
   const [dataTable, setDataTable] = useState<any>([])
 
@@ -250,7 +251,7 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
     replaceDoc7Extra(blocks.length > 0 ? blocks : [emptyDoc7ExtraBlock()])
   }
 
-  const [eventTemplateSelect, setEventTemplateSelect] = useState([])
+  const [eventTemplateSelect, setEventTemplateSelect] = useState<any[]>([])
   const [usedEventTemplateSelect, setUsedEventTemplateSelect] = useState<any>(null)
   const [refEventTemplateId, setRefEventTemplateId] = useState(null) // ref template id ใน event doc
 
@@ -268,9 +269,10 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
       if(!(modeTemplate ? mode === 'view' : mode === 'view' || mode == 'edit')){
       setValue('event_doc_ofo_type_id', find.template_data.event_doc_ofo_type_id)
 
+      }
       setValue('event_doc_ofo_gas_tranmiss_id', find.template_data.event_doc_ofo_gas_tranmiss_id)
       setValue('event_doc_ofo_gas_tranmiss_other', find.template_data.event_doc_ofo_gas_tranmiss_other)
-      }
+      
       setValue('doc_7_input_date_time_of_the_incident', find.template_data.doc_7_input_date_time_of_the_incident) // วัน/เวลาที่เกิดเหตุ
       setValue('doc_7_input_detail_incident', find.template_data?.doc_7_input_detail_incident) // รายละเอียดของเหตุการณ์ และผลกระทบต่อระบบส่งก๊าซ
 
@@ -282,8 +284,24 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
       setValue('doc_7_input_ref_1_id', find.template_data.doc_7_input_ref_1_id) // checkbox 1
       setValue('doc_7_input_ref_2_id', find.template_data.doc_7_input_ref_2_id) // checkbox 2
-      setValue('doc_7_input_ref_1_text', find.template_data.doc_7_input_ref_1_text)
-      setValue('doc_7_input_ref_2_text', find.template_data.doc_7_input_ref_2_text)
+      if(find.template_data.doc_7_input_ref_1_text){
+        setTextAngIng1(find.template_data.doc_7_input_ref_1_text)
+        setValue('doc_7_input_ref_1_text', find.template_data.doc_7_input_ref_1_text)
+      }
+      else{
+        const text = (dataRefDoc7 || refDoc7)?.[0]?.text
+        setTextAngIng1(text)
+        setValue('doc_7_input_ref_1_text', text)
+      }
+      if(find.template_data.doc_7_input_ref_2_text){
+        setTextAngIng2(find.template_data.doc_7_input_ref_2_text)
+        setValue('doc_7_input_ref_2_text', find.template_data.doc_7_input_ref_2_text)
+      }
+      else{
+        const text = (dataRefDoc7 || refDoc7)?.[1]?.text
+        setTextAngIng2(text)
+        setValue('doc_7_input_ref_2_text', text)
+      }
 
       if(find.event_template_history && find.event_template_history.length > 0){
         const latestEventTemplateHistoryId = find.event_template_history.reduce((acc: number, item: any) => {
@@ -333,7 +351,7 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         setValue('doc_7_input_time_event_start_time', dataTemplate?.doc_7_input_time_event_start_time ? convertTimeStringToDate(dataTemplate?.doc_7_input_time_event_start_time) : null) // วันที่เริ่มดำเนินการ เริ่ม เวลา
 
         setValue('doc_7_input_note', dataTemplate?.doc_7_input_note) // หมายเหตุ
-        setValue('doc_7_value_template_string', dataTemplate?.doc_41_value_template_string) // doc7 template string ปริมาณการสั่งการ
+        setValue('doc_7_value_template_string', dataTemplate?.doc_7_value_template_string) // doc7 template string ปริมาณการสั่งการ
       }
     } else {
       setDocumentId(dataOpenDocument?.id)
@@ -453,7 +471,8 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
   {
     /* Confirm Save */
   }
-  const handleSaveConfirm = async (data?: any) => {
+  const handleSaveConfirm = async (data?: any, event?: any) => {
+    const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
     if (modeTemplate) {
       if (mode == 'create') {
         setDataSubmit({
@@ -540,16 +559,17 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
         }
         setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...payload_tso_create}, data: data}], shipperData: shipperData, dataNomPointForDoc7: dataNomPointForDoc7})
 
-        setDataSubmit(payload_tso_create)
+        setDataSubmit(isSaveDraft ? {...payload_tso_create, event_doc_status_id: 1} : payload_tso_create)
         setModaConfirmSave(true)
       } else {
         let data_post_na: any = {}
         if (!isShipper) {
           // mode edit tso
-          const generate = dataOpenDocument?.event_doc_status_id == 6 ? true : false
+          // const generate = dataOpenDocument?.event_doc_status_id == 6 ? true : false
           const extraLegacyBlocks = doc7ExtraFormRowsToLegacyInputs(getValues('doc7_extra_blocks') ?? [])
-          const extraGasShippers = buildGasShipperRowsForTsoEdit({blocks: extraLegacyBlocks, generate})
+          const extraGasShippers = buildGasShipperRowsForTsoEdit({blocks: extraLegacyBlocks, generate: true})
           data_post_na = {
+            ...(isSaveDraft ? {event_doc_status_id: 1} : {}),
             // "document_id": documentId, // เอาไว้ใช้เส้น POST event/ofo/doc5/edit/${id}
             generate: dataOpenDocument?.event_doc_status_id == 6 ? true : false, // true gen , false default
             id_runnumber: dataOpenDocument?.event_runnumber_ofo_id, // ใส่มาตอน edit version
@@ -753,9 +773,11 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
       switch (parseInt(modeOneOrTwo)) {
         case 1:
           setTextAngIng1(res_edit?.text)
+          setValue('doc_7_input_ref_1_text', res_edit?.text)
           break
         case 2:
           setTextAngIng2(res_edit?.text)
+          setValue('doc_7_input_ref_2_text', res_edit?.text)
           break
       }
 
@@ -777,8 +799,12 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
   useEffect(() => {
     setDataRefDoc7(refDoc7)
-    setTextAngIng1(dataOpenDocument?.doc_7_input_ref_1_text || refDoc7?.[0]?.text)
-    setTextAngIng2(dataOpenDocument?.doc_7_input_ref_2_text || refDoc7?.[1]?.text)
+    const text1 = (modeTemplate ? dataTemplate?.doc_7_input_ref_1_text : dataOpenDocument?.doc_7_input_ref_1_text) || refDoc7?.[0]?.text
+    const text2 = (modeTemplate ? dataTemplate?.doc_7_input_ref_2_text : dataOpenDocument?.doc_7_input_ref_2_text) || refDoc7?.[1]?.text
+    setTextAngIng1(text1)
+    setValue('doc_7_input_ref_1_text', text1)
+    setTextAngIng2(text2)
+    setValue('doc_7_input_ref_2_text', text2)
   }, [refDoc7])
 
   useEffect(() => {
@@ -1130,6 +1156,7 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
             value={watch('doc_7_value_template_string') || ''}
             onChange={(value) => setValue('doc_7_value_template_string', value)}
             disabled={!!isReadOnly}
+            title = {'การสั่งการ (สำหรับการ Generate Document 7)'}
           />
         : (
           <div className="flex flex-wrap items-center justify-between pt-4">
@@ -1140,7 +1167,18 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                 <Button
                   type="button"
                   onClick={() => {
-                    appendDoc7Extra(emptyDoc7ExtraBlock() as any)
+                    let valueTemplateString = ''
+                    if(dataOpenDocument?.doc_7_template_history){
+                      valueTemplateString = dataOpenDocument.doc_7_template_history.template_data?.doc_7_value_template_string || ''
+                    }
+                    else if(usedEventTemplateSelect){
+                      const template = eventTemplateSelect.find((item: any) => String(item.id) === usedEventTemplateSelect)
+                      valueTemplateString = template?.template_data?.doc_7_value_template_string || ''
+                    }
+                    appendDoc7Extra(emptyDoc7ExtraBlock(valueTemplateString) as any)
+                    if(valueTemplateString){
+                        setValue(`doc7_extra_blocks.${doc7ExtraFields.length}.nom_value_mmscfh`, valueTemplateString)
+                    }
                   }}
                   disabled={mode == 'view' || isShipper}
                   sx={{
@@ -1263,9 +1301,9 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
           </div>
         </div>
 
-        {!modeTemplate && mode?.toLowerCase() != 'create' && (
+        {/* ถึง */}
+        {/* {!modeTemplate && mode?.toLowerCase() != 'create' && (
           <div className="flex flex-wrap items-center justify-between pt-4">
-            {/* ถึง */}
             <div className="flex flex-nowrap items-center gap-4">
               <span className="text-[14px] font-semibold text-[#58585A]">{`ถึง : `}</span>
               <span className="text-[14px] font-light text-[#58585A]">{`วันที่`}</span>
@@ -1305,7 +1343,7 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
               </span>
             </div>
           </div>
-        )}
+        )} */}
 
         {/* =================================== หมายเหตุ ======================================== */}
         <div className="grid grid-cols-2 gap-4 pt-4">
@@ -1518,7 +1556,17 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
 
           return (
             <div className="flex justify-end pt-8">
-              {mode !== 'view' && !shouldHideButton && (
+              {!modeTemplate && (mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                <button
+                  type="submit"
+                  name="save-draft"
+                  className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  disabled={!(isShipper || mode === 'create') || (!isShipper && validateList.length > 0)}
+                >
+                  Save Draft
+                </button>
+              )}
+              {mode !== 'view' && !shouldHideButton && (modeTemplate  ? true : mode !== 'create' && userPermission?.f_approved) && (
                 <button
                   type="submit"
                   className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
@@ -1531,7 +1579,7 @@ const FormDocument7: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate, 
                         (!isShipper && validateList.length > 0)
                   }
                 >
-                  {modeTemplate ? 'Save Template' : mode === 'create' ? 'Save Darft' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
+                  {modeTemplate ? 'Save Template' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
                 </button>
               )}
             </div>

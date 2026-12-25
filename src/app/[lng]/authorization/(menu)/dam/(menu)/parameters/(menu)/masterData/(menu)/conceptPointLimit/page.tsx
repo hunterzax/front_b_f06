@@ -409,8 +409,8 @@ const handleQueryKeyPress = (query: string) => {
 
           <DatePickaSearch
             key={"start" + key}
-            label="Start Date"
-            placeHolder="Select Start Date"
+            label="Created Date"
+            placeHolder="Select Created Date"
             allowClear
             onChange={(e: any) => {
               setSrchStartDate(e ? e : null)
@@ -421,8 +421,8 @@ const handleQueryKeyPress = (query: string) => {
 
           <DatePickaSearch
             key={"end" + key}
-            label="End Date"
-            placeHolder="Select End Date"
+            label="Deleted Date"
+            placeHolder="Select Deleted Date"
             allowClear
             onChange={(e: any) => {
               setSrchEndDate(e ? e : null)

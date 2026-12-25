@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {cutUploadFileName, formatFormDate} from '@/utils/generalFormatter'
+import {cutUploadFileName, formatFormDate, resolveMenuPermission} from '@/utils/generalFormatter'
 import dayjs from 'dayjs'
 import {SubmitHandler, useForm} from 'react-hook-form'
 import ModalConfirmSave from '@/components/other/modalConfirmSave'
@@ -56,6 +56,7 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
   const [tk, settk] = useState<boolean>(false) // ของคุ้นเคย
   const {onChange, ...restEmail} = register('email') // register email
   const isShipper = userDT?.account_manage?.[0]?.user_type_id === 3 || userDT?.account_manage?.[0]?.user_type_id === 4 ? true : false
+  const userPermission = resolveMenuPermission('Emergency/Difficult Day', userDT)
 
   const [optionShipper, setoptionShipper] = useState(shipperData)
 
@@ -280,7 +281,8 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
   {
     /* Confirm Save */
   }
-  const handleSaveConfirm = async (data?: any) => {
+  const handleSaveConfirm = async (data?: any, event?: any) => {
+    const isSaveDraft = event?.nativeEvent?.submitter?.name === 'save-draft'
     if (modeTemplate) {
       console.log('data : ', data)
       // if (mode == 'create') {
@@ -315,6 +317,7 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
       //   setModaConfirmSave(true)
       // }
     } else {
+      console.log('... mode : ', mode);
       if (mode == 'create') {
         const tso_create = {
           longdo_dict: watch('longdo_dict'), //สำเนา
@@ -337,13 +340,14 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
         }
         setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...tso_create}, data: data}], shipperData: shipperData})
 
-        setDataSubmit(tso_create)
+        setDataSubmit(isSaveDraft ? {...tso_create, event_doc_status_id: 1} : tso_create)
         setModaConfirmSave(true)
       } else {
         let data_post_na: any = {}
         if (!isShipper) {
           // mode edit tso
           data_post_na = {
+            ...(isSaveDraft ? {event_doc_status_id: 1} : {}),
             generate: dataOpenDocument?.event_doc_status_id == 6 ? true : false, // true gen , false default
             event_date: watch('event_date'),
             document_id: documentId, // เอาไว้ใช้เส้น POST master/event/offspec-gas/doc2/edit/${id}
@@ -371,7 +375,23 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
             doc_39_input_shipper_note: data?.doc_39_input_shipper_note //หมายเหตุ
           }
         }
-        setdataPDFItem({userDT: userDT, dataOpenDocument: dataOpenDocument, data: [{item: {...data, ...data_post_na}, data: data}], shipperData: shipperData})
+        setdataPDFItem({
+          userDT: userDT,
+          dataOpenDocument: dataOpenDocument,
+          data: [
+            {
+              item: {
+                ...data,
+                ...data_post_na,
+                ...((isShipper && userDT?.account_manage?.[0]?.group_id) ? {
+                  shipper: [userDT?.account_manage?.[0]?.group_id]
+                } : {})
+              },
+              data: data
+            }
+          ],
+          shipperData: shipperData
+        })
         setDataSubmit(data_post_na)
         setModaConfirmSave(true)
       }
@@ -459,9 +479,9 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
 
     if (value.includes('all')) {
       // เอาอันที่มีอยู่แล้วออกจาก option
-      setSelectedShippers(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
-      setSelectedShippersRender(selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item))
-      setValue('shipper_id', selectedShippers.length === shipperData.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
+      setSelectedShippers(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
+      setSelectedShippersRender(selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item))
+      setValue('shipper_id', selectedShippers.length === shipperData?.length ? [] : shipperData?.filter((item: any) => !defaultShippersId?.includes(item.id)).map((item: any) => item.id))
     } else {
       setSelectedShippers(value)
       setValue('shipper_id', value)
@@ -494,9 +514,9 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
     const value = event.target.value
 
     if (value.includes('all')) {
-      setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id))
-      setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item))
-      setValue('shipper_id', selectedEmailGroup.length === emailGroupForEventData.length ? [] : emailGroupForEventData.map((item: any) => item.id))
+      setSelectedEmailGroup(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id))
+      setSelectedEmailGroupRender(selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item))
+      setValue('shipper_id', selectedEmailGroup.length === emailGroupForEventData?.length ? [] : emailGroupForEventData?.map((item: any) => item.id))
     } else {
       setSelectedEmailGroup(value)
       setValue('shipper_id', value)
@@ -1112,8 +1132,7 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
                   </MenuItem>
                 )}
 
-                {optionShipper?.length > 0 &&
-                  optionShipper
+                {(Array.isArray(optionShipper) ? optionShipper : [])
                     ?.filter((item: any) => !defaultShippersId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option
                     ?.sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || '')) // แล้วค่อย sort
                     ?.map((item: any) => (
@@ -1187,14 +1206,14 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
                 MenuProps={{PaperProps: {style: {maxHeight: 48 * 4.5 + 8}}}}
               >
                 <MenuItem value="all" sx={{fontSize: '14px', color: '#454255'}}>
-                  <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData.length && emailGroupForEventData.length > 0} />
+                  <Checkbox checked={selectedEmailGroup.length === emailGroupForEventData?.length && emailGroupForEventData?.length > 0} />
                   <ListItemText primary="Select All" primaryTypographyProps={{sx: {fontWeight: 'bold', fontSize: '14px'}}} />
                 </MenuItem>
 
                 {emailGroupForEventData?.length > 0 &&
                   emailGroupForEventData
                     ?.filter((item: any) => !defaultEmailGrouId?.includes(item.id)) // เอาอันที่มีอยู่แล้วออกจาก option
-                    .sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || ''))
+                    ?.sort((a: any, b: any) => (a?.name || '').localeCompare(b?.name || ''))
                     ?.map((item: any) => (
                       <MenuItem key={item.id} value={item.id} disabled={false}>
                         <Checkbox checked={selectedEmailGroup?.includes(item.id)} />
@@ -1365,13 +1384,23 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
 
           return (
             <div className="flex justify-end pt-8">
-              {mode !== 'view' && !shouldHideButton && (
+              {!modeTemplate && (mode === 'create' ? true : mode === 'edit' && modeDraft) && userPermission?.f_create && !shouldHideButton && (
+                <button
+                  type="submit"
+                  name="save-draft"
+                  className="mr-2 w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  disabled={modeDraft ? false : isShipper ? false : !!trickerEdit}
+                >
+                  Save Draft
+                </button>
+              )}
+              {mode !== 'view' && !shouldHideButton && (modeTemplate  ? true : mode !== 'create' && userPermission?.f_approved) && (
                 <button
                   type="submit"
                   className="w-[167px] h-[44px] font-semibold bg-[#00ADEF] text-white py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
                   disabled={modeTemplate ? mode === 'view' : modeDraft ? false : isShipper ? false : !!trickerEdit}
                 >
-                  {modeTemplate ? 'Save Template' : mode === 'create' ? 'Save Darft' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
+                  {modeTemplate ? 'Save Template' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
                 </button>
               )}
             </div>
@@ -1395,13 +1424,18 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
             }, 1000)
           }
         }}
-        title={modeTemplate ? 'Save Template' : mode == 'create' ? 'Confirm Submission' : isShipper ? 'Confirm Acknowledge' : mode == 'edit' ? 'Confirm Save' : 'Confirm'}
+        title={modeTemplate ? 'Save Template' : dataSubmit?.event_doc_status_id == 1 ? 'Confirm Save' : modeDraft ? 'Confirm Submission' : isShipper ? 'Confirm Acknowledge' : 'Confirm Save'}
         description={
           modeTemplate ? (
             <div className=" w-full">
               <div className="text-center">{`Do you want save template now ?`}</div>
             </div>
-          ) : mode == 'create' ? (
+          ) : dataSubmit?.event_doc_status_id == 1 ? (
+            <div className=" w-full">
+              {dataPDFItem && <PdfDoc309 data={dataPDFItem} />}
+              <div className="text-center">{`Do you want to save draft now ?`}</div>
+            </div>
+          ) : modeDraft ? (
             <div className=" w-full">
               {dataPDFItem && <PdfDoc309 data={dataPDFItem} />}
               <div className="text-center">{`Do you want to submit now ?`}</div>
@@ -1412,17 +1446,15 @@ const FormDocument39: React.FC<FormExampleProps> = ({modeTemplate, dataTemplate,
               <div className="text-center">{`Do you want to Acknowledge now ?`}</div>
             </div>
           ) : (
-            mode == 'edit' && (
               <div className=" w-full">
                 {dataPDFItem && <PdfDoc309 data={dataPDFItem} />}
-                <div className="text-center">{`Do you want to save the changes ?`}</div>
+                <div className="text-center">{`Do you want to save now ?`}</div>
               </div>
-            )
           )
         }
         menuMode="confirm-save"
         btnmode="split"
-        btnsplit1={modeTemplate ? 'Save' : mode == 'create' ? 'Submit' : mode == 'edit' ? 'Save' : 'Acknowledge'}
+        btnsplit1={modeTemplate ? 'Save' : dataSubmit?.event_doc_status_id == 1 ? 'Save Draft' : modeDraft ? 'Submit' : isShipper ? 'Acknowledge' : 'Save'}
         btnsplit2="Cancel"
         stat="none"
       />

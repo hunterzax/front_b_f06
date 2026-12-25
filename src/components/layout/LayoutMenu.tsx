@@ -283,6 +283,7 @@ function LayoutMenu({ children }: any) {
                     ...eSubSubUrl,
                     id: String(eSubSubUrl?.id),
                     perform: () => router.push("/authorization/" + eSubSubUrl.url),
+                    // perform: () => router.push("/en/authorization/" + eSubSubUrl.url),
                   });
                   return eSubSubUrl;
                 })
@@ -291,6 +292,7 @@ function LayoutMenu({ children }: any) {
                   ...eSubUrl,
                   id: String(eSubUrl?.id),
                   perform: () => router.push("/authorization/" + eSubUrl.url),
+                  // perform: () => router.push("/en/authorization/" + eSubUrl.url),
                 });
                 return eSubUrl;
 
@@ -309,6 +311,7 @@ function LayoutMenu({ children }: any) {
               ...eSub,
               id: String(eSub?.id),
               perform: () => router.push("/authorization/" + eSub.url),
+              // perform: () => router.push("/en/authorization/" + eSub.url),
             });
           }
           return eSub;
@@ -318,6 +321,7 @@ function LayoutMenu({ children }: any) {
           ...e,
           id: String(e?.id),
           perform: () => router.push("/authorization/" + e.url),
+          // perform: () => router.push("/en/authorization/" + e.url),
         });
       }
 

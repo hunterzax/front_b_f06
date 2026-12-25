@@ -1808,8 +1808,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                                 //     value: item?.id?.toString(),
                                 //     label: item.name
                                 // }))}
-                                options={dataShipper
-                                    ?.filter((item: any) => // เห็นแค่ชื่อตัวเอง
+                                options={(Array.isArray(dataShipper) ? dataShipper : [])
+                                    .filter((item: any) => // เห็นแค่ชื่อตัวเอง
                                         userDT?.account_manage?.[0]?.user_type_id == 3
                                             ? item?.id === userDT?.account_manage?.[0]?.group?.id
                                             : true

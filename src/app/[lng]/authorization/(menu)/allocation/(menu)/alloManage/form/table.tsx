@@ -1579,9 +1579,38 @@ const genManoStatus = (data: any[]) => {
 
                       {columnVisibility?.contract && <td className="px-2 py-1 text-[#464255]" />}
 
-                      {columnVisibility?.zone && <td className="px-2 py-1 text-[#464255]" />}
+                      {columnVisibility?.zone && (
+                        <td className="px-2 py-1 text-center align-middle">
+                          {(row?.zone_obj || row?.zone) && (
+                            <div className="inline-flex w-[100px] items-center justify-center rounded-full p-1 text-[#06522E] font-bold" style={{ backgroundColor: row?.zone_obj?.color, color: getContrastTextColor(row?.zone_obj?.color) }}>
+                              {row?.zone_obj?.name || row?.zone}
+                            </div>
+                          )}
+                        </td>
+                      )}
 
-                      {columnVisibility?.area && <td className="px-2 py-1 text-[#464255]" />}
+                      {columnVisibility?.area && (
+                        <td className="px-2 py-1 justify-center flex min-w-[120px] text-center">
+                          {
+                            (row?.area_obj || row?.area) ?
+                              (row?.area_obj?.entry_exit_id == 2 || row?.entry_exit?.toUpperCase() == 'EXIT') ?
+                                <div
+                                  className="flex justify-center items-center rounded-full p-1 text-[#06522E] font-bold"
+                                  style={{ backgroundColor: row?.area_obj?.color, width: '40px', height: '40px' }}
+                                >
+                                  {`${row?.area_obj?.name || row?.area}`}
+                                </div>
+                                :
+                                <div
+                                  className="flex justify-center items-center rounded-lg p-1 text-[#06522E] font-bold"
+                                  style={{ backgroundColor: row?.area_obj?.color, width: '40px', height: '40px' }}
+                                >
+                                  {`${row?.area_obj?.name || row?.area}`}
+                                </div>
+                              : null
+                          }
+                        </td>
+                      )}
 
                       {columnVisibility?.nompoint && (
                         <td className="px-2 py-1 text-[#06522E]">
@@ -2042,8 +2071,8 @@ const genManoStatus = (data: any[]) => {
                             {/* List : Column Metering Value จะต้องขึ้นเฉพาะที่ Row เขียว ความเป็นจริงจะไม่สามารถขึ้นตามรายสัญญาได้ มันต้องขึ้นตามราย Nom Point (ตอนนี้ค่ามันเบิ้ล) เช่น ถ้าค่า Meter มา 1000 มันต้องแสดงแค่ 1000 ตอนนี้มันแสดงเป็น 2000 https://app.clickup.com/t/86eub6dgd */}
                             {columnVisibility?.metering_allo && (
                               <td className="px-2 py-1 text-[#464255]">
-                                <div className="text-right">{item?.meteringValue ? formatNumberFourDecimal(item?.meteringValue) : ''}</div>
-                                {/* <div className="text-right"> </div> */}
+                                {/* <div className="text-right">{item?.meteringValue ? formatNumberFourDecimal(item?.meteringValue) : ''}</div> */}
+                                <div className="text-right"> </div>
                               </td>
                             )}
 

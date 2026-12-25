@@ -259,6 +259,8 @@ const ClientPage: React.FC<ClientProps> = (props) => {
     const [isModalErrorOpen, setModalErrorOpen] = useState(false);
     const [modalErrorMsg, setModalErrorMsg] = useState('');
     const [modalSuccessMsg, setModalSuccessMsg] = useState('');
+    const [modalWarningOpen, setModalWarningOpen] = useState(false);
+    const [modalWarningMsg, setModalWarningMsg] = useState('');
 
     const [fileName, setFileName] = useState('Maximum File 10 MB');
     const [fileUpload, setFileUpload] = useState<any>();
@@ -341,7 +343,7 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 const code = response?.code;
 
                 if (status === 400) {
-                    setModalErrorMsg(response?.response?.data?.error);
+                    setModalErrorMsg(response?.response?.data?.message || response?.response?.data?.error);
                     setModalErrorOpen(true)
                 } else if (response?.status === 504 || status === 504) {
                     // 504 Gateway Timeout หรือ client timeout
@@ -381,8 +383,12 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 // 
                 const response: any = await uploadFileServiceWithAuth('/master/capacity/path-capacity-request-management/upload-tranform', fileUpload)
 
-                const status = response?.response?.status ?? response?.status ?? response?.response?.data?.status;
+                const status = response?.response?.status ?? response?.status ?? response?.response?.data?.status ?? response?.data?.status;
                 const code = response?.code;
+                const type = response?.response?.type ?? response?.type ?? response?.response?.data?.type ?? response?.data?.type;
+                const message = response?.response?.message ?? response?.message ?? response?.response?.data?.message ?? response?.data?.message;
+                const warningDataList = response?.response?.warningData ?? response?.warningData ?? response?.response?.data?.warningData ?? response?.data?.warningData ?? [];
+                const warningMessage = warningDataList.join('<br/>');
 
                 if (status === 400) {
                     setModalErrorMsg(response?.response?.data?.error);
@@ -395,12 +401,19 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                     setModalErrorMsg('Invalid template format. Please use the correct system-generated template.');
                     setModalErrorOpen(true)
                 } else {
-                    if (response?.response?.type) {
-                        setModalSuccessMsg(response?.response?.type == 1 ? 'Your file has been uploaded.' : 'Zone, Area or Contract point is NOT match.')
+                    if (type) {
+                        if(type == 1){
+                            setModalSuccessMsg('Your file has been uploaded.')
+                            setModalSuccessOpen(true);
+                        }
+                        else{
+                            setModalWarningMsg(warningMessage ?? message ?? 'Zone, Area or Contract point is NOT match.')
+                            setModalWarningOpen(true);
+                        }
                     } else {
                         setModalSuccessMsg('File has been uploaded.')
+                        setModalSuccessOpen(true);
                     }
-                    setModalSuccessOpen(true);
                 }
 
 
@@ -1244,6 +1257,35 @@ const ClientPage: React.FC<ClientProps> = (props) => {
             />
 
             <ModalComponent
+                open={modalWarningOpen}
+                handleClose={() => {
+                    setModalWarningOpen(false);
+                }}
+                title="Warning"
+                description={
+                    modalWarningMsg.split('<br/>').length > 1 ?
+                        <div className={`${modalWarningMsg.length > 400 ? "h-[calc(300px)] overflow-y-auto text-sm" : ""}`}>
+                            <ul className=" text-start list-disc space-y-3">
+                                {
+                                    modalWarningMsg.split('<br/>').map(item => {
+                                        return (
+                                            <li className="">{item}</li>
+                                        )
+                                    })
+                                }
+                            </ul>
+                        </div>
+                    :
+                    <div>
+                        <div className="text-center">
+                            {`${modalWarningMsg}`}
+                        </div>
+                    </div>
+                }
+                stat="confirm"
+            />
+
+            <ModalComponent
                 open={isModalErrorOpen}
                 handleClose={() => {
                     setModalErrorOpen(false);
@@ -1252,11 +1294,19 @@ const ClientPage: React.FC<ClientProps> = (props) => {
                 }}
                 title="Failed"
                 description={
+                    modalErrorMsg?.split('<br/>')?.length > 1 ? (
+                      <ul className="text-start list-disc">
+                        {modalErrorMsg.split('<br/>').map((item) => {
+                          return <li>{item}</li>
+                        })}
+                      </ul>
+                    ) : (
                     <div>
                         <div className="text-center">
                             {`${modalErrorMsg}`}
                         </div>
                     </div>
+                    )
                 }
                 stat="error"
             />

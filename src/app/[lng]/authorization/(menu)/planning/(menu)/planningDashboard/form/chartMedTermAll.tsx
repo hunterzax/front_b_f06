@@ -293,6 +293,13 @@ const ChartMediumTermAll: React.FC<TableProps> = ({
       value: obj.value,
     }));
 
+    if(result.length == 0) {
+      return {
+        ...dataChart[0],
+        data: [],
+      };
+    }
+
     // =========================
     // 🔥 เพิ่มแค่ส่วนนี้
     // =========================
@@ -604,29 +611,58 @@ const ChartMediumTermAll: React.FC<TableProps> = ({
     // const filtered = filterByMonthFrom(normalizedData ?? [], fromStr);
     const filtered = filterByMonthFrom(resultFilterData ?? [], fromStr);
 
-    // 🔥 สร้าง 24 เดือน
-    const startDate = dayjs(fromStr, "DD/MM/YYYY");
+    // แกน 24 เดือนของการ์ดราย shipper เท่านั้น กราฟรวมยังใช้ fromStr / filtered ด้านบนเหมือนเดิม
+    // เดิมสร้างแกนจาก dayjs(fromStr) ซึ่งอ่านเดือนตาม timezone ของเครื่อง
+    // บนเครื่อง UTC วันที่ 1 ตีของไทยจึงกลายเป็นวันสุดท้ายของเดือนก่อน แล้วแกนเลื่อนไปทั้งก้อน
+    // ตอนนี้ล็อกเป็น Asia/Bangkok ให้ตรงกับเครื่อง local
+    const eachShipperAnchor = (srchMonth ? dayjs(srchMonth) : dayjs())
+      .tz("Asia/Bangkok")
+      .startOf("month");
 
     const fullMonths = Array.from({ length: 24 }, (_, i) =>
-      startDate.add(i, "month").format("DD/MM/YYYY"),
+      eachShipperAnchor.add(i, "month").format("DD/MM/YYYY"),
     );
 
-    // 🔥 เติมเดือนอย่างเดียว (ไม่แตะ value logic เดิม)
+    const monthKey = (dmy: string): number | null => {
+      if (typeof dmy !== "string") return null;
+      const parts = dmy.split("/");
+      if (parts.length < 3) return null;
+      const month = Number(parts[1]);
+      const year = Number(parts[2]);
+      if (!Number.isFinite(month) || !Number.isFinite(year)) return null;
+      return year * 100 + month;
+    };
+
+    // จับคู่ค่ากับเดือน แล้วค่อยวางลง fullMonths
+    // เดิมทับ month ด้วย fullMonths แต่ต่อ value เดิมไว้ตาม index แล้วเติม null ท้าย array
+    // ถ้าเดือนของ series มีช่องว่าง ค่าของเดือนถัดไปจะเลื่อนมานั่งช่องก่อนหน้า เช่น Mar ไปโผล่ที่ Feb
+    // ตอนนี้ใช้คีย์ YYYYMM จากสตริง DD/MM/YYYY ไม่ผ่าน Date
+    // เดือนที่ไม่มีในข้อมูลเป็น null ไม่ใช่ 0 และไม่เขียนทับค่าที่มีอยู่แล้วด้วย null
     const finalFiltered = filtered.map((entry: any) => ({
       ...entry,
       data: entry.data.map((item: any) => {
-        const currentLen = item.value.length;
+        const valueByMonth = new Map<number, number | null>();
+        (item?.month || []).forEach((m: string, i: number) => {
+          const key = monthKey(m);
+          if (key == null) return;
+          const val = Array.isArray(item?.value) ? item.value[i] : null;
+          const prev = valueByMonth.get(key);
+          if (!valueByMonth.has(key) || prev == null) {
+            valueByMonth.set(key, val === undefined ? null : val);
+          }
+        });
 
-        // 🔥 pad value ด้วย null ให้ยาวเท่ากับ 24
-        const paddedValue = [
-          ...item.value,
-          ...Array(Math.max(0, 24 - currentLen)).fill(null),
-        ];
+        const alignedValue = fullMonths.map((m) => {
+          const key = monthKey(m);
+          if (key == null || !valueByMonth.has(key)) return null;
+          const val = valueByMonth.get(key);
+          return val === undefined ? null : val;
+        });
 
         return {
           ...item,
           month: fullMonths,
-          value: paddedValue, // ❗ ไม่ไปยุ่งของเดิม แค่ต่อ null
+          value: alignedValue,
         };
       }),
     }));
@@ -1039,7 +1075,7 @@ const ChartMediumTermAll: React.FC<TableProps> = ({
           onChange={(e) => {
             setSrchShipper(e.target.value);
           }}
-          options={shipperGroupData?.data?.map((item: any) => ({
+          options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => ({
             value: item.id,
             label: item.name,
           }))}
@@ -1059,7 +1095,7 @@ const ChartMediumTermAll: React.FC<TableProps> = ({
 
             setSrchArea([]);
           }}
-          options={entryExitMaster?.data?.map((item: any) => ({
+          options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
             value: item.id,
             label: item.name,
           }))}

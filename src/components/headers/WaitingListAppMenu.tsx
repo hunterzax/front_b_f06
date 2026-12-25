@@ -105,7 +105,17 @@ function WaitingListAppMenu() {
      * ตั้ง loading เฉพาะ 4 menu ก่อน
      */
     setMenuWL((prev) =>
-      prev.map((item) => ({
+      prev.filter((item: any) => {
+        return (menuPermiss || []).some((d: any) => {
+          if(d?.menus_id === item?.menus_config_id && d?.b_manage === true){
+            const waitingMenu = menuPermiss.find((menuData: any) => menuData.menus?.name === `Waiting List ${d?.menus?.name}` || menuData.menus?.name === `Waiting List ${d?.menus?.name?.replaceAll('tions', 'tion')}`)
+            if(waitingMenu?.b_manage === true){
+              return true
+            }
+          }
+          return false
+        })
+      }).map((item) => ({
         ...item,
         loading: WAITING_LIST_CONFIG.some((config) => config.url === item?.url)
       }))

@@ -716,7 +716,7 @@ const ChartShortTermAll: React.FC<TableProps> = ({
             userDT?.account_manage?.[0]?.user_type_id == 3 ? true : false
           }
           onChange={(e) => setSrchShipper(e.target.value)}
-          options={shipperGroupData?.data?.map((item: any) => ({
+          options={(Array.isArray(shipperGroupData?.data) ? shipperGroupData?.data : []).map((item: any) => ({
             value: item.id,
             label: item.name,
           }))}
@@ -736,7 +736,7 @@ const ChartShortTermAll: React.FC<TableProps> = ({
 
             setSrchArea([]);
           }}
-          options={entryExitMaster?.data?.map((item: any) => ({
+          options={(Array.isArray(entryExitMaster?.data) ? entryExitMaster?.data : []).map((item: any) => ({
             value: item.id,
             label: item.name,
           }))}

@@ -84,6 +84,12 @@ const TableDocument4: React.FC<TableProps> = ({ tableData, isLoading, columnVisi
 
                 <tbody>
                     {(sortedData || [])?.map((row: any, index: any) => {
+                        const fileNameEventNumber = dataOpenDocument ? dataOpenDocument?.event_runnumber_emer?.event_nember?.replaceAll('EMER', 'EMER2') : 'emergency_difficult_day_document';
+                        const documentCode = row?.document_code?.toString()?.padStart(2, '0') || '';
+                        const groupName = row?.group ? row?.group?.name : '';
+                        const fileName = documentCode ? 
+                            `${fileNameEventNumber}-${documentCode}-${groupName}.pdf` :
+                            `${fileNameEventNumber}.pdf`;
                         return (
                             <tr
                                 key={row?.id}
@@ -91,18 +97,18 @@ const TableDocument4: React.FC<TableProps> = ({ tableData, isLoading, columnVisi
                             >
 
                                 <td className="px-4 py-1 text-[#464255] ">{dataOpenDocument ? dataOpenDocument?.event_runnumber_emer?.event_nember : ''}</td>
-                                <td className="px-4 py-1 text-[#464255] ">{row?.group ? row?.group?.name : ''}</td>
+                                <td className="px-4 py-1 text-[#464255] ">{groupName}</td>
 
                                 <td className="px-4 py-1 text-center">
                                     {row?.event_doc_status_id == 5 && <DoneOutlinedIcon sx={{ fontSize: 20, color: '#1473A1' }} />}
                                 </td>
 
-                                <td className="px-4 py-1 text-[#464255] ">{`Document_${row?.id}.pdf`}</td>
+                                <td className="px-4 py-1 text-[#464255] ">{fileName}</td>
 
                                 <td className="px-4 py-1 text-center">
                                     <div className="mx-auto flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]">
                                         <button type="button" className={class_btn_} disabled={false}
-                                            onClick={() => handleDownloadPDFTsoViewEmer('doc4', row?.id, row?.update_by, row?.group_id)}
+                                            onClick={() => handleDownloadPDFTsoViewEmer('doc4', row?.id, row?.update_by, row?.group_id, fileName)}
                                         >
                                             <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                         </button>

@@ -644,12 +644,8 @@ const Doc7ExtraGasFieldArray: React.FC<Doc7ExtraGasFieldArrayProps> = ({
                                     </div>
 
                                     {/* Row 6: gas_command + gas_more */}
-                                    <div className="gap-2 w-full flex items-center pt-4">
-                                        {/* <div className="grid grid-cols-2 gap-1 pt-4">
-                                            <label className="w-[100px] text-[#58585A]"></label>
-                                            <label className="w-[100px] text-[#58585A]"></label>
-                                        </div> */}
-
+                                    {/* https://app.clickup.com/t/9018502823/86exmx0u7 */}
+                                    {/* <div className="gap-2 w-full flex items-center pt-4">
                                         <div className="grid grid-cols-2 w-full gap-4">
                                             <div className="">
                                                 <label className={labelClass}>{`การสั่งการ`}</label>
@@ -693,7 +689,7 @@ const Doc7ExtraGasFieldArray: React.FC<Doc7ExtraGasFieldArrayProps> = ({
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div> */}
 
                                     {/* Row 7: File upload / download */}
                                     <div className="gap-2 w-full flex items-center ">

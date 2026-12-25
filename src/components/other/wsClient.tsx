@@ -1,3 +1,6 @@
+// Next.js client boundary. Coverity flags this as unused_expr (NO_EFFECT).
+// coverity[unused_expr:SUPPRESS]
+'use client';
 // components/WSClient.js
 import getUserValue from '@/utils/getuserValue'
 import {useLogout} from '@/utils/logoutFunc'

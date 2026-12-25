@@ -678,6 +678,14 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                     return
                                                 }
 
+                                                let fileName = '';
+                                                if(hasdocument39 && isShipper && row?.document39?.document_code){
+                                                    fileName = `${row?.event_nember?.replace('EMER', 'EMER1') || ''}-${row?.document39?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document39?.group?.name || ''}`
+                                                }
+                                                else{
+                                                    fileName = row?.event_nember?.replace('EMER', 'EMER1') || ''
+                                                }
+
                                                 const commonButtons = (
                                                     <>
                                                         <Tooltip
@@ -696,7 +704,7 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                                 className={class_btn_}
                                                                 disabled={false}
                                                                 // onClick={() => handleDownloadPDFEmer('doc39', row?.document39?.[0]?.id)}
-                                                                onClick={() => handleDownloadPDFEmer('doc39', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document39TSOID : row?.document39?.id)}
+                                                                onClick={() => handleDownloadPDFEmer('doc39', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document39TSOID : row?.document39?.id, fileName)}
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -911,6 +919,14 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                     return
                                                 }
 
+                                                let fileName = '';
+                                                if(hasdocument41 && isShipper && row?.document41?.length == 1 && row?.document41?.[0]?.document_code){
+                                                    fileName = `${row?.event_nember?.replace('EMER', 'EMER2') || ''}-${row?.document41?.[0]?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document41?.[0]?.group?.name || ''}`
+                                                }
+                                                else{
+                                                    fileName = row?.event_nember?.replace('EMER', 'EMER2') || ''
+                                                }
+
                                                 const commonButtons = (
                                                     <>
                                                         <Tooltip
@@ -926,7 +942,7 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                         >
                                                             <button type="button" className={class_btn_} disabled={false}
                                                                 // onClick={() => handleDownloadPDFEmer('doc4', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document41TSOID : row?.document41?.id)} // old
-                                                                onClick={() => handleDownloadPDFEmer('doc41', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document41TSOID : row?.document41?.[0]?.id)} // new
+                                                                onClick={() => handleDownloadPDFEmer('doc41', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document41TSOID : row?.document41?.[0]?.id, fileName)} // new
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -1058,6 +1074,12 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                             style={renderSectionBorder('status_document_4', 'section2', 'document_4')}
                                         >
                                             {
+                                                // ถ้ามี status Draft อยู่ใน document4 จะแสดงเป็นคำว่า Draft
+                                                row.document41.some((doc: any) => doc?.event_doc_status?.id === 1) ? (
+                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]">
+                                                        {`Draft`}
+                                                    </div>
+                                                ) :
                                                 // Accepted == 3, Rejected == 4, Acknowledge == 5, Generated == 6
                                                 Array.isArray(row?.document41) && row.document41.length > 0 ? (
                                                     // ถ้ามี status Generated อยู่ใน document41 จะแสดงเป็นคำว่า Generated
@@ -1134,6 +1156,14 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                     return
                                                 }
 
+                                                let fileName = '';
+                                                if(hasdocument5 && isShipper && row?.document5?.document_code){
+                                                    fileName = `${row?.event_nember?.replace('EMER', 'EMER3') || ''}-${row?.document5?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document5?.group?.name || ''}`
+                                                }
+                                                else{
+                                                    fileName = row?.event_nember?.replace('EMER', 'EMER3') || ''
+                                                }
+
                                                 const commonButtons = (
                                                     <>
                                                         <Tooltip
@@ -1149,7 +1179,7 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                         >
                                                             <button type="button" className={class_btn_} disabled={false}
                                                                 // onClick={() => handleDownloadPDFEmer('doc39', row?.document5?.[0]?.id)}
-                                                                onClick={() => handleDownloadPDFEmer('doc5', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document5TSOID : row?.document5?.id)}
+                                                                onClick={() => handleDownloadPDFEmer('doc5', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document5TSOID : row?.document5?.id, fileName)}
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -1282,6 +1312,12 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                             {
                                                 // Accepted == 3, Rejected == 4, Acknowledge == 5, Generated == 6
                                                 Array.isArray(row?.document5) && row.document5.length > 0 ? (
+                                                    // ถ้ามี status Draft อยู่ใน document5 จะแสดงเป็นคำว่า Draft
+                                                    row.document5.some((doc: any) => doc?.event_doc_status?.id === 1) ? (
+                                                        <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]">
+                                                            {`Draft`}
+                                                        </div>
+                                                    ) :
                                                     // ถ้ามี status Generated อยู่ใน document5 จะแสดงเป็นคำว่า Generated
                                                     row.document5.some((doc: any) => doc?.event_doc_status?.id === 6) ? (
                                                         <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]" style={{ backgroundColor: '#D3C9ED' }}>
@@ -1349,6 +1385,14 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                     return
                                                 }
 
+                                                let fileName = '';
+                                                if(hasDocument6 && isShipper && row?.document6?.document_code){
+                                                    fileName = `${row?.event_nember?.replace('EMER', 'EMER4') || ''}-${row?.document6?.document_code?.toString()?.padStart(2, '0') || ''}-${row?.document6?.group?.name || ''}`
+                                                }
+                                                else{
+                                                    fileName = row?.event_nember?.replace('EMER', 'EMER4') || ''
+                                                }
+
                                                 const commonButtons = (
                                                     <>
                                                         <Tooltip
@@ -1364,7 +1408,7 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                                         >
                                                             <button type="button" className={class_btn_} disabled={false}
                                                                 // onClick={() => handleDownloadPDF('doc6', row?.document6?.[0]?.id)}
-                                                                onClick={() => handleDownloadPDFEmer('doc6', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document6TSOID : row?.document6?.id)}
+                                                                onClick={() => handleDownloadPDFEmer('doc6', userDT?.account_manage?.[0]?.user_type_id !== 3 ? row?.document6TSOID : row?.document6?.id, fileName)}
                                                             >
                                                                 <FileDownloadIcon sx={{ fontSize: 20, color: '#1473A1' }} />
                                                             </button>
@@ -1500,6 +1544,12 @@ const TableEmergencyDifficult: React.FC<TableProps> = ({
                                         >
                                             {
                                                 // Accepted == 3, Rejected == 4, Acknowledge == 5, Generated == 6
+                                                // ถ้ามี status Draft อยู่ใน document6 จะแสดงเป็นคำว่า Draft
+                                                (Array.isArray(row?.document6) && row.document6.some((doc: any) => doc?.event_doc_status?.id === 1)) ? (
+                                                    <div className="flex w-[120px] justify-center rounded-full px-1 py-2 text-[#464255]">
+                                                        {`Draft`}
+                                                    </div>
+                                                ) :
                                                 Array.isArray(row?.document6) && row.document6.length > 0 ? (
                                                     // ถ้ามี status Generated อยู่ใน document6 จะแสดงเป็นคำว่า Generated
                                                     row.document6.some((doc: any) => doc?.event_doc_status?.id === 6) ? (

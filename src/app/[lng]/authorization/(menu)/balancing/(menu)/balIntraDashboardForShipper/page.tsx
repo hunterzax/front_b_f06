@@ -952,73 +952,73 @@ const ClientPage: React.FC<ClientProps> = () => {
 
         // Entry(MMBTU)
         { key: 'entry_mmbtu', label: 'Entry (MMBTU)', visible: true },
-        { key: 'east_total_entry_mmbtud', label: 'East', visible: true, parent_id: 'entry_mmbtu' },
-        { key: 'west_total_entry_mmbtud', label: 'West', visible: true, parent_id: 'entry_mmbtu' },
-        { key: 'east_west_total_entry_mmbtud', label: 'East-West', visible: true, parent_id: 'entry_mmbtu' },
+        { key: 'east_total_entry_mmbtud', label: 'East', label2: 'Entry (MMBTU).East', visible: true, parent_id: 'entry_mmbtu' },
+        { key: 'west_total_entry_mmbtud', label: 'West', label2: 'Entry (MMBTU).West', visible: true, parent_id: 'entry_mmbtu' },
+        { key: 'east_west_total_entry_mmbtud', label: 'East-West', label2: 'Entry (MMBTU).East-West', visible: true, parent_id: 'entry_mmbtu' },
 
         //  Exit (MMBTU)
         { key: 'exit_mmbtu', label: 'Exit (MMBTU)', visible: true },
-        { key: 'east_total_exit_mmbtu', label: 'East', visible: true, parent_id: 'exit_mmbtu' },
-        { key: 'west_total_exit_mmbtu', label: 'West', visible: true, parent_id: 'exit_mmbtu' },
-        { key: 'east_west_total_exit_mmbtu', label: 'East-West', visible: true, parent_id: 'exit_mmbtu' },
+        { key: 'east_total_exit_mmbtu', label: 'East', label2: 'Exit (MMBTU).East', visible: true, parent_id: 'exit_mmbtu' },
+        { key: 'west_total_exit_mmbtu', label: 'West', label2: 'Exit (MMBTU).West', visible: true, parent_id: 'exit_mmbtu' },
+        { key: 'east_west_total_exit_mmbtu', label: 'East-West', label2: 'Exit (MMBTU).East-West', visible: true, parent_id: 'exit_mmbtu' },
 
         //  Balancing Gas
         { key: 'balancing_gas', label: 'Balancing Gas', visible: true },
-        { key: 'east_total_balancing_gas', label: 'East', visible: true, parent_id: 'balancing_gas' },
-        { key: 'west_total_balancing_gas', label: 'West', visible: true, parent_id: 'balancing_gas' },
-        { key: 'east_west_total_balancing_gas', label: 'East-West', visible: true, parent_id: 'balancing_gas' },
+        { key: 'east_total_balancing_gas', label: 'East', label2: 'Balancing Gas.East', visible: true, parent_id: 'balancing_gas' },
+        { key: 'west_total_balancing_gas', label: 'West', label2: 'Balancing Gas.West', visible: true, parent_id: 'balancing_gas' },
+        { key: 'east_west_total_balancing_gas', label: 'East-West', label2: 'Balancing Gas.East-West', visible: true, parent_id: 'balancing_gas' },
 
         //  Park/Unpark
         { key: 'park_unpark', label: 'Park/Unpark', visible: true },
-        { key: 'east_total_park_unpark', label: 'East', visible: true, parent_id: 'park_unpark' },
-        { key: 'west_total_park_unpark', label: 'West', visible: true, parent_id: 'park_unpark' },
+        { key: 'east_total_park_unpark', label: 'East', label2: 'Park/Unpark.East', visible: true, parent_id: 'park_unpark' },
+        { key: 'west_total_park_unpark', label: 'West', label2: 'Park/Unpark.West', visible: true, parent_id: 'park_unpark' },
 
         { key: 'ra6', label: 'RA#6', visible: true },
-        { key: 'ra6_ratio', label: 'Ratio East', visible: true, parent_id: 'ra6' },
+        { key: 'ra6_ratio', label: 'Ratio East', label2: 'RA#6.Ratio East', visible: true, parent_id: 'ra6' },
 
         { key: 'bvw10', label: 'BVW#10', visible: true },
-        { key: 'bvw10_ratio', label: 'Ratio East ', visible: true, parent_id: 'bvw10' },
+        { key: 'bvw10_ratio', label: 'Ratio East ', label2: 'BVW#10.Ratio East', visible: true, parent_id: 'bvw10' },
 
         //  Shrinkage Gas & Others
         { key: 'shrinkage_gas_and_other', label: 'Shrinkage Gas & Others', visible: true },
-        { key: 'east_total_shrinkage_gas_and_other', label: 'East', visible: true, parent_id: 'shrinkage_gas_and_other' },
-        { key: 'west_total_shrinkage_gas_and_other', label: 'West', visible: true, parent_id: 'shrinkage_gas_and_other' },
-        { key: 'east_west_total_shrinkage_gas_and_other', label: 'East-West', visible: true, parent_id: 'shrinkage_gas_and_other' },
+        { key: 'east_total_shrinkage_gas_and_other', label: 'East', label2: 'Shrinkage Gas & Others.East', visible: true, parent_id: 'shrinkage_gas_and_other' },
+        { key: 'west_total_shrinkage_gas_and_other', label: 'West', label2: 'Shrinkage Gas & Others.West', visible: true, parent_id: 'shrinkage_gas_and_other' },
+        { key: 'east_west_total_shrinkage_gas_and_other', label: 'East-West', label2: 'Shrinkage Gas & Others.East-West', visible: true, parent_id: 'shrinkage_gas_and_other' },
 
         //  Shrinkage Gas & Others
         { key: 'change_min_inventory', label: 'Change Min. Inventory', visible: true },
-        { key: 'east_total_change_min_inventory', label: 'East', visible: true, parent_id: 'change_min_inventory' },
-        { key: 'west_total_change_min_inventory', label: 'West', visible: true, parent_id: 'change_min_inventory' },
-        { key: 'east_west_total_change_min_inventory', label: 'East-West', visible: true, parent_id: 'change_min_inventory' },
+        { key: 'east_total_change_min_inventory', label: 'East', label2: 'Change Min. Inventory.East', visible: true, parent_id: 'change_min_inventory' },
+        { key: 'west_total_change_min_inventory', label: 'West', label2: 'Change Min. Inventory.West', visible: true, parent_id: 'change_min_inventory' },
+        { key: 'east_west_total_change_min_inventory', label: 'East-West', label2: 'Change Min. Inventory.East-West', visible: true, parent_id: 'change_min_inventory' },
 
         //  Shrinkage Gas & Others
         { key: 'imbalance', label: 'Imbalance', visible: true },
-        { key: 'east_total_imbalance', label: 'East', visible: true, parent_id: 'imbalance' },
-        { key: 'west_total_imbalance', label: 'West', visible: true, parent_id: 'imbalance' },
+        { key: 'east_total_imbalance', label: 'East', label2: 'Imbalance.East', visible: true, parent_id: 'imbalance' },
+        { key: 'west_total_imbalance', label: 'West', label2: 'Imbalance.West', visible: true, parent_id: 'imbalance' },
 
         //  Acc. Imbalance (Meter) (MMBTU)
         { key: 'acc_imbalance_meter_mmbtu', label: 'Acc. Imbalance (Meter) (MMBTU)', visible: true },
-        { key: 'east_total_acc_imbalance_meter_mmbtu', label: 'East', visible: true, parent_id: 'acc_imbalance_meter_mmbtu' },
-        { key: 'west_total_acc_imbalance_meter_mmbtu', label: 'West', visible: true, parent_id: 'acc_imbalance_meter_mmbtu' },
+        { key: 'east_total_acc_imbalance_meter_mmbtu', label: 'East', label2: 'Acc. Imbalance (Meter) (MMBTU).East', visible: true, parent_id: 'acc_imbalance_meter_mmbtu' },
+        { key: 'west_total_acc_imbalance_meter_mmbtu', label: 'West', label2: 'Acc. Imbalance (Meter) (MMBTU).West', visible: true, parent_id: 'acc_imbalance_meter_mmbtu' },
 
         { key: 'total_imbalance', label: 'Total Imbalance', visible: true },
         { key: 'percent_total_imbalance', label: '% Total Imbalance', visible: true },
 
         { key: 'system_level_east', label: 'System Level (East)', visible: true },
-        { key: 'level_system_level_east', label: 'Level', visible: true, parent_id: 'system_level_east' },
-        { key: 'percent_system_level_east', label: '%', visible: true, parent_id: 'system_level_east' },
+        { key: 'level_system_level_east', label: 'Level', label2: 'System Level (East).Level', visible: true, parent_id: 'system_level_east' },
+        { key: 'percent_system_level_east', label: '%', label2: 'System Level (East).%', visible: true, parent_id: 'system_level_east' },
 
         { key: 'order_east', label: 'Order (East)', visible: true },
-        { key: 'order_east_mmbtu', label: 'MMBTU', visible: true, parent_id: 'order_east' },
-        { key: 'order_east_mmscf', label: 'MMSCF', visible: true, parent_id: 'order_east' },
+        { key: 'order_east_mmbtu', label: 'MMBTU', label2: 'Order (East).MMBTU', visible: true, parent_id: 'order_east' },
+        { key: 'order_east_mmscf', label: 'MMSCF', label2: 'Order (East).MMSCF', visible: true, parent_id: 'order_east' },
 
         { key: 'system_level_west', label: 'System Level (West)', visible: true },
-        { key: 'level_system_level_west', label: 'Level', visible: true, parent_id: 'system_level_west' },
-        { key: 'percent_system_level_west', label: '%', visible: true, parent_id: 'system_level_west' },
+        { key: 'level_system_level_west', label: 'Level', label2: 'System Level (West).Level', visible: true, parent_id: 'system_level_west' },
+        { key: 'percent_system_level_west', label: '%', label2: 'System Level (West).%', visible: true, parent_id: 'system_level_west' },
 
         { key: 'order_west', label: 'Order (West)', visible: true },
-        { key: 'order_west_mmbtu', label: 'MMBTU', visible: true, parent_id: 'order_west' },
-        { key: 'order_west_mmscf', label: 'MMSCF', visible: true, parent_id: 'order_west' },
+        { key: 'order_west_mmbtu', label: 'MMBTU', label2: 'Order (West).MMBTU', visible: true, parent_id: 'order_west' },
+        { key: 'order_west_mmscf', label: 'MMSCF', label2: 'Order (West).MMSCF', visible: true, parent_id: 'order_west' },
 
         { key: 'condition_east', label: 'Condition East', visible: true },
         { key: 'condition_west', label: 'Condition West', visible: true },
